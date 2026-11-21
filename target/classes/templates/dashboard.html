@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Dashboard')}"></head>
+<body><div th:replace="~{fragments :: nav(${active})}"></div>
+<div class="page"><h2>Dashboard</h2><div class="grid">
+ <div class="box"><h3>Philippine Red Cross</h3><p style="margin:.3rem 0">Cagayan de Oro Chapter</p><div id="clock" class="big"></div></div>
+ <div class="box"><h3>Critical Alerts</h3>
+  <div class="alert" th:each="a : ${alerts}"><b th:text="${a.blood_type}"></b><span th:text="${a.units} + ' units left'"></span></div>
+  <p th:if="${#lists.isEmpty(alerts)}">All blood types are above the safe level.</p></div>
+ <div class="box lt"><h3>Today's Summary</h3>
+  <p>Donations today <b th:text="${s.donations_today}"></b></p><p>Units collected today <b th:text="${s.units_today}"></b></p>
+  <p>Total units in stock <b th:text="${s.total_units}"></b></p><p>Registered donors <b th:text="${s.donors}"></b></p></div>
+</div></div><div th:replace="~{fragments :: flash}"></div></body></html>

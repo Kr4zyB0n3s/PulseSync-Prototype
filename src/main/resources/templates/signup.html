@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Sign Up')}"></head>
+<body><div class="signup"><div class="card">
+ <a th:href="@{/login}" style="text-decoration:none;font-size:1.3rem">&larr;</a><h2 style="text-align:center;margin-bottom:.5rem">Sign Up</h2>
+ <form th:action="@{/signup}" method="post">
+  <label>Name of the Organization or Healthcare Facility</label><input name="organization" required>
+  <label>Email Address</label><input name="email" type="email" required>
+  <label>Password</label><input name="password" type="password" minlength="6" required>
+  <label>Confirm Password</label><input name="confirm" type="password" required>
+  <div class="terms"><b>TERMS AND CONDITIONS</b><p>By registering you agree to use PulseSync only for lawful blood bank and healthcare operations.</p>
+   <p><b>1. Authorized Use.</b> Accounts are for authorized staff of the registered facility. Keep your credentials confidential.</p>
+   <p><b>2. Accuracy of Data.</b> You are responsible for the accuracy of inventory, donor and donation records you enter.</p>
+   <p><b>3. Data Privacy.</b> Donor information is personal data and must be handled in line with the Philippine Data Privacy Act of 2012 (RA 10173).</p>
+   <p><b>4. Prohibited Activities.</b> No unauthorized access, data scraping, or misuse of the platform.</p>
+   <p><b>5. Limitation of Liability.</b> PulseSync is provided "as is"; verify critical stock levels independently.</p></div>
+  <label class="row"><input type="checkbox" required> I agree to the Terms and Conditions and Data Privacy Policy.</label>
+  <div class="err" th:if="${error}" th:text="${error}"></div><button class="btn full">Sign Up</button></form></div></div></body></html>
