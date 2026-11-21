@@ -2,17 +2,34 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Sign Up')}"></head>
 <body><div class="signup"><div class="card">
- <a th:href="@{/login}" style="text-decoration:none;font-size:1.3rem">&larr;</a><h2 style="text-align:center;margin-bottom:.5rem">Sign Up</h2>
+ <div class="head"><a th:href="@{/login}" aria-label="Back to login">&larr;</a><h1>Sign Up</h1><span></span></div>
  <form th:action="@{/signup}" method="post">
-  <label>Name of the Organization or Healthcare Facility</label><input name="organization" required>
-  <label>Email Address</label><input name="email" type="email" required>
-  <label>Password</label><input name="password" type="password" minlength="6" required>
-  <label>Confirm Password</label><input name="confirm" type="password" required>
-  <div class="terms"><b>TERMS AND CONDITIONS</b><p>By registering you agree to use PulseSync only for lawful blood bank and healthcare operations.</p>
-   <p><b>1. Authorized Use.</b> Accounts are for authorized staff of the registered facility. Keep your credentials confidential.</p>
-   <p><b>2. Accuracy of Data.</b> You are responsible for the accuracy of inventory, donor and donation records you enter.</p>
-   <p><b>3. Data Privacy.</b> Donor information is personal data and must be handled in line with the Philippine Data Privacy Act of 2012 (RA 10173).</p>
-   <p><b>4. Prohibited Activities.</b> No unauthorized access, data scraping, or misuse of the platform.</p>
-   <p><b>5. Limitation of Liability.</b> PulseSync is provided "as is"; verify critical stock levels independently.</p></div>
-  <label class="row"><input type="checkbox" required> I agree to the Terms and Conditions and Data Privacy Policy.</label>
-  <div class="err" th:if="${error}" th:text="${error}"></div><button class="btn full">Sign Up</button></form></div></div></body></html>
+  <div class="field"><label for="o">Name of the Organization or Healthcare Facility</label><input id="o" name="organization" required></div>
+  <div class="field"><label for="e">Email Address</label><input id="e" name="email" type="email" required autocomplete="username"></div>
+  <div class="field"><label for="p">Admin Password</label><input id="p" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
+  <div class="field"><label for="c">Confirm Password</label><input id="c" name="confirm" type="password" required autocomplete="new-password"></div>
+  <div class="terms"><h3 style="font-size:.72rem;margin-top:1.4rem">TERMS AND CONDITION</h3>
+   <p>Welcome to <b>PulseSync</b>. By registering an account and accessing this platform, you, on behalf of your registered healthcare facility or organization ("User Organization"), agree to comply with and be bound by the following Terms and Conditions and Privacy Statement.</p>
+   <h3>1. Authorized Use and Account Security</h3>
+   <ul><li>Access to PulseSync is strictly limited to authorized administrative personnel and healthcare workers representing a legitimate medical or bloodletting entity.</li>
+    <li>You are responsible for maintaining the confidentiality of your account credentials (email and password) and for all activities performed under your login.</li>
+    <li>Any unauthorized access or suspected data breach must be reported immediately to the platform administrator.</li></ul>
+   <h3>2. Accuracy of Data and Clinical Responsibility</h3>
+   <ul><li>The User Organization assumes full responsibility for the data entered into PulseSync, including donor personal info, health screening metrics, and blood inventory levels.</li>
+    <li>PulseSync serves strictly as an inventory and record management tool. It does not provide medical advice or make clinical judgments. Medical decisions regarding donor eligibility or blood product safety remain the sole responsibility of the licensed medical professionals operating the system.</li></ul>
+   <h3>3. Data Privacy Statement (Compliance with R.A. 10173)</h3>
+   <p>In compliance with the Philippine Data Privacy Act of 2012 (DPA), PulseSync acts as a Data Processor/Controller for the information collected.</p>
+   <ul><li><b>Data Classification:</b> Information processed includes personal details (name, contact numbers) and sensitive personal information (blood type, health screening results, medical history).</li>
+    <li><b>Purpose of Collection:</b> Data is processed exclusively for donor management, keeping track of health assessments, monitoring blood inventory levels, and coordinating blood donation programs.</li>
+    <li><b>Security Measures:</b> We implement appropriate technical, organizational, and physical security measures to protect donor records against unauthorized access, alteration, disclosure, or accidental destruction.</li>
+    <li><b>Data Retention:</b> Donor records and inventory history will be retained only as long as necessary to fulfill medical tracking requirements or as prescribed by Department of Health (DOH) guidelines on blood banking, after which they will be securely disposed of.</li></ul>
+   <h3>4. Prohibited Activities</h3><p>Users are strictly prohibited from:</p>
+   <ul><li>Sharing account access with unauthorized third parties.</li>
+    <li>Exporting, distributing, or exposing donor medical data for commercial, marketing, or non-medical purposes.</li>
+    <li>Introducing malicious software, viruses, or attempting to compromise the security and data integrity of the platform.</li></ul>
+   <h3>5. Limitation of Liability</h3>
+   <p>To the maximum extent permitted under Philippine law, <b>PulseSync</b> shall not be liable for any indirect, incidental, or consequential damages resulting from data entry errors made by users, unexpected network service disruptions, or unauthorized data access resulting from account holder negligence.</p></div>
+  <label class="check"><input type="checkbox" required><span>I represent an authorized healthcare facility and agree to PulseSync's Terms and Conditions and <b>Privacy Policy</b>. In compliance with the <b>Philippine Data Privacy Act</b>.</span></label>
+  <div th:replace="~{fragments :: notice(${error})}"></div>
+  <button class="btn go">Sign Up</button></form></div></div>
+<div th:replace="~{fragments :: flash}"></div></body></html>

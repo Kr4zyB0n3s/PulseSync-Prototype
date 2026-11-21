@@ -1,13 +1,26 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Dashboard')}"></head>
-<body><div th:replace="~{fragments :: nav(${active})}"></div>
-<div class="page"><h2>Dashboard</h2><div class="grid">
- <div class="box"><h3>Philippine Red Cross</h3><p style="margin:.3rem 0">Cagayan de Oro Chapter</p><div id="clock" class="big"></div></div>
- <div class="box"><h3>Critical Alerts</h3>
-  <div class="alert" th:each="a : ${alerts}"><b th:text="${a.blood_type}"></b><span th:text="${a.units} + ' units left'"></span></div>
-  <p th:if="${#lists.isEmpty(alerts)}">All blood types are above the safe level.</p></div>
- <div class="box lt"><h3>Today's Summary</h3>
-  <p>Donations today <b th:text="${s.donations_today}"></b></p><p>Units collected today <b th:text="${s.units_today}"></b></p>
-  <p>Total units in stock <b th:text="${s.total_units}"></b></p><p>Registered donors <b th:text="${s.donors}"></b></p></div>
-</div></div><div th:replace="~{fragments :: flash}"></div></body></html>
+<body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
+<div class="page"><div class="dash">
+ <section><h1 style="font-size:1rem;margin-bottom:.9rem">Dashboard</h1>
+  <div class="stats">
+   <div class="stat"><b th:text="${s.donors}">0</b><span>Registered Donors</span></div>
+   <div class="stat"><b th:text="${s.donations_total}">0</b><span>Donations Recorded</span></div>
+   <div class="stat"><b th:text="${s.total_units}">0</b><span>Units in Stock</span></div></div>
+  <h2>Latest Donation</h2>
+  <div class="tbl"><table><thead><tr><th>Donor ID</th><th>Type</th><th>Date</th><th>Units</th></tr></thead><tbody>
+   <tr th:each="r : ${latest}"><td th:text="${r.donor_code} ?: '—'"></td><td th:text="${r.blood_type}"></td><td th:text="${r.donated_on}"></td><td th:text="${r.units}"></td></tr>
+   <tr th:if="${#lists.isEmpty(latest)}"><td colspan="4">No donations recorded yet.</td></tr></tbody></table></div></section>
+ <aside class="sidecard">
+  <div class="org"><span class="lf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 16-9 0 12-4 16-9 16z"/><path d="M4 21c2-6 5-9 10-11"/></svg></span>
+   <div><b>Philippine Red Cross - Cagayan de Oro</b><small id="clock"></small></div></div>
+  <h3>Critical Alerts</h3>
+  <div class="alert" th:each="a : ${alerts}"><span th:text="${a.blood_type} + ' Stock Critical (' + ${a.units} + ' units left)'"></span><span class="ico">!</span></div>
+  <p class="okline" th:if="${#lists.isEmpty(alerts)}">All blood types are above the safe level.</p>
+  <div class="sum"><h3>Today's Summary</h3>
+   <div><span>Donations Today</span><b th:text="${s.donations_today}"></b></div>
+   <div><span>Units Collected</span><b th:text="${s.units_today}"></b></div>
+   <div><span>Total Units in Stock</span><b th:text="${s.total_units}"></b></div></div>
+ </aside></div></div>
+<div th:replace="~{fragments :: flash}"></div></body></html>

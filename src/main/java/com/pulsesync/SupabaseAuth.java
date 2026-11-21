@@ -30,6 +30,8 @@ public class SupabaseAuth {
         post("/auth/v1/signup", Map.of("email", email, "password", password, "data", Map.of("organization", organization)));
     }
 
+    public void recover(String email) { post("/auth/v1/recover", Map.of("email", email)); }
+
     private JsonNode post(String path, Object body) {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url + path))

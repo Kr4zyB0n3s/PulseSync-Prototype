@@ -1,15 +1,49 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Record')}"></head>
-<body><div th:replace="~{fragments :: nav(${active})}"></div>
-<div class="page"><h2>Record Donation</h2>
- <form class="form" th:action="@{/app/record}" method="post">
-  <div><label>Donor</label><select name="donorId" required><option th:each="d : ${donors}" th:value="${d.id}" th:text="${d.full_name} + ' (' + ${d.blood_type} + ')'"></option></select></div>
-  <div><label>Units</label><input name="units" type="number" min="1" value="1" required></div>
-  <div><label>Date</label><input name="date" type="date" th:value="${today}" required></div>
-  <button class="btn">Save record</button></form>
- <p th:if="${#lists.isEmpty(donors)}">Add a donor first under Manage Donors.</p>
- <table><thead><tr><th>Date</th><th>Donor</th><th>Type</th><th>Units</th></tr></thead><tbody>
-  <tr th:each="r : ${rows}"><td th:text="${r.donated_on}"></td><td th:text="${r.full_name} ?: 'Removed donor'"></td><td th:text="${r.blood_type}"></td><td th:text="${r.units}"></td></tr>
-  <tr th:if="${#lists.isEmpty(rows)}"><td colspan="4">No donations recorded yet.</td></tr></tbody></table></div>
+<body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
+<form id="rec" th:action="@{/app/record}" method="post">
+<div class="pagehead"><h1>Donor Information</h1>
+ <div class="acts"><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
+  <button class="btn light sm" type="reset">Refresh</button></div></div>
+<div class="sheet">
+ <div class="cols">
+  <div>
+   <div class="field"><label for="fn">First Name</label><input id="fn" name="firstName" required></div>
+   <div class="field"><label for="mn">Middle Name <span class="opt">(Optional)</span></label><input id="mn" name="middleName"></div>
+   <div class="field"><label for="ln">Last Name</label><input id="ln" name="lastName" required></div>
+   <div class="field"><label for="ct">Contact</label><input id="ct" name="contact" value="+63" inputmode="tel"></div></div>
+  <div>
+   <div class="trio">
+    <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" required></div>
+    <div class="field"><label for="sex">Sex</label><select id="sex" name="sex" required><option value="">&ndash;</option><option>Male</option><option>Female</option></select></div>
+    <div class="field"><label for="bt">Blood Type</label><select id="bt" name="bloodType" required><option value="">&ndash;</option><option th:each="t : ${types}" th:text="${t}"></option></select></div></div>
+   <div class="field"><label for="ad">Address</label><textarea id="ad" name="address" rows="2"></textarea></div>
+   <div class="field"><label for="dob">Date of Birth</label><input id="dob" name="dob" type="date" th:max="${today}"></div></div></div>
+
+ <h2>Eligibility Check</h2>
+ <div class="vitals">
+  <div><label for="sys">Systolic BP</label><input id="sys" name="systolic" type="number" min="40" max="260" required></div>
+  <div><label for="dia">Diastolic BP</label><input id="dia" name="diastolic" type="number" min="20" max="160" required></div>
+  <div><label for="pul">Pulse Rate</label><input id="pul" name="pulse" type="number" min="20" max="220" required></div>
+  <div><label for="arm">Arm</label><select id="arm" name="arm"><option>Left</option><option>Right</option></select></div>
+  <div><label for="tm">Time</label><input id="tm" name="time" type="time"></div>
+  <div><label for="att">Attempt #</label><input id="att" name="attempt" type="number" min="1" value="1"></div></div>
+
+ <div class="cols">
+  <div>
+   <div class="field"><label for="tp">Temperature</label><div class="unit"><input id="tp" name="temperature" type="number" step="0.1" min="30" max="45" required><span>&deg;C</span></div></div>
+   <div class="field"><label for="wt">Weight</label><div class="unit"><input id="wt" name="weight" type="number" step="0.1" min="10" max="300" required><span>kg</span></div></div>
+   <div class="field"><label for="hb">Hemoglobin</label><div class="unit"><input id="hb" name="hemoglobin" type="number" step="1" min="30" max="250" required><span>g/L</span></div></div></div>
+  <div>
+   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Medical History (Optional)<span class="pl">+</span></button><textarea name="medicalHistory" class="hidden" aria-label="Medical history"></textarea></div>
+   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Recent Travel (Optional)<span class="pl">+</span></button><textarea name="recentTravel" class="hidden" aria-label="Recent travel"></textarea></div>
+   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Current or Recent Medication<span class="pl">+</span></button><textarea name="medication" class="hidden" aria-label="Current or recent medication"></textarea></div></div></div>
+
+ <label class="check"><input type="checkbox" id="vid" name="validId"> Valid ID</label>
+ <label class="check"><input type="checkbox" id="con" name="consent"> Consent Form</label>
+
+ <div id="verdict" class="verdict" role="status" aria-live="polite"><span class="ico"></span><div id="vtext">Fill in the donor details to see if they are eligible.</div></div>
+ <div class="end"><button class="btn">Done</button></div>
+</div></form>
 <div th:replace="~{fragments :: flash}"></div></body></html>

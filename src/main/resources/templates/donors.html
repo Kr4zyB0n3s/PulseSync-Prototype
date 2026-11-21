@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Manage Donors')}"></head>
-<body><div th:replace="~{fragments :: nav(${active})}"></div>
-<div class="page"><h2>Manage Donors</h2>
- <form class="form" th:action="@{/app/donors}" method="post">
-  <div><label>Full name</label><input name="name" required></div>
-  <div><label>Blood type</label><select name="type"><option th:each="t : ${types}" th:text="${t}"></option></select></div>
-  <div><label>Contact</label><input name="contact"></div><button class="btn">Add donor</button></form>
- <table><thead><tr><th>Name</th><th>Type</th><th>Contact</th><th>Last donation</th><th></th></tr></thead><tbody>
+<body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
+<div class="pagehead"><h1>Manage Donors</h1></div>
+<div class="sheet">
+ <form class="addrow" th:action="@{/app/donors}" method="post">
+  <div class="field"><label for="n">Full name</label><input id="n" name="name" required></div>
+  <div class="field"><label for="t">Blood type</label><select id="t" name="type"><option th:each="t : ${types}" th:text="${t}"></option></select></div>
+  <div class="field"><label for="c">Contact</label><input id="c" name="contact" placeholder="+63"></div>
+  <button class="btn">Add donor</button></form>
+ <div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Contact</th><th>Last donation</th><th></th></tr></thead><tbody>
   <tr th:each="d : ${donors}"><td th:text="${d.full_name}"></td><td th:text="${d.blood_type}"></td><td th:text="${d.contact}"></td><td th:text="${d.last_donation} ?: '—'"></td>
-   <td><form th:action="@{/app/donors/{id}/delete(id=${d.id})}" method="post" onsubmit="return confirm('Delete this donor?')" style="margin:0"><button class="btn danger sm">Delete</button></form></td></tr>
+   <td><form th:action="@{/app/donors/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this donor? This cannot be undone." style="margin:0"><button class="btn danger sm">Delete</button></form></td></tr>
   <tr th:if="${#lists.isEmpty(donors)}"><td colspan="5">No donors yet. Add the first one above.</td></tr></tbody></table></div>
-<div th:replace="~{fragments :: flash}"></div></body></html>
+</div><div th:replace="~{fragments :: flash}"></div></body></html>

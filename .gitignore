@@ -7,3 +7,9 @@
 
 /dataSources/
 /dataSources.local.xml
+
+target/
+.idea/
+*.iml
+.env
+application.properties

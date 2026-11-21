@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Forgot Password')}"></head>
+<body><div class="signup"><div class="card">
+ <div class="head"><a th:href="@{/login}" aria-label="Back to login">&larr;</a><h1>Forgot Password</h1><span></span></div>
+ <p style="font-size:.8rem;margin-bottom:1rem">Enter your account email and we'll send you a link to reset your password.</p>
+ <form th:action="@{/forgot}" method="post">
+  <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" required></div>
+  <div th:replace="~{fragments :: notice(${error})}"></div>
+  <button class="btn go">Send reset link</button></form></div></div>
+<div th:replace="~{fragments :: flash}"></div></body></html>
