@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import org.springframework.dao.DataAccessException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -67,6 +68,22 @@ public class BloodService {
                 (rs, i) -> rs.getObject(1, UUID.class), name, type, contact);
         if (!found.isEmpty()) return found.get(0);
         return db.queryForObject("insert into donors (full_name, blood_type, contact) values (?,?,?) returning id", UUID.class, name, type, contact);
+    }
+    // ---------- account roles (admin / staff) ----------
+    /** Role stored for this account. Accounts without a row are admins (they signed up through the Sign Up page). */
+    public String roleOf(String email) {
+        try {
+            List<String> r = db.queryForList("select role from user_roles where lower(email) = lower(?)", String.class, email);
+            return r.isEmpty() ? "admin" : r.get(0);
+        } catch (DataAccessException e) { return "admin"; }   // table not created yet
+    }
+    public void setRole(String email, String role) {
+        db.update("insert into user_roles (email, role) values (lower(?), ?) on conflict (email) do update set role = excluded.role", email, role);
+    }
+    public void deleteRole(String email) { db.update("delete from user_roles where lower(email) = lower(?)", email); }
+    public List<Map<String, Object>> staff() {
+        try { return db.queryForList("select email from user_roles where role = 'staff' order by email"); }
+        catch (DataAccessException e) { return List.of(); }
     }
     public void adjust(String type, int delta) { db.update("update blood_inventory set units = greatest(units + ?, 0) where blood_type = ?", delta, type); }
     public void addDonor(String name, String type, String contact) { db.update("insert into donors (full_name, blood_type, contact) values (?,?,?)", name, type, contact); }

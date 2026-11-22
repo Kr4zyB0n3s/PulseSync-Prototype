@@ -1,26 +1,29 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Admin Login')}"></head>
+<head th:replace="~{fragments :: head('Login')}"></head>
 <body><div class="auth">
- <div class="auth-card"><a th:replace="~{fragments :: logo(@{/})}"></a>
+ <div class="auth-card"><a class="back" th:href="@{/}">&larr; Back</a><a th:replace="~{fragments :: logo(@{/})}"></a>
   <h1>Welcome to PulseSync</h1><p class="tag">Together, We Keep Life Flowing</p>
-  <h2>Admin Login</h2>
-  <form th:action="@{/login}" method="post">
-   <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" placeholder="you@facility.org" required autocomplete="username"></div>
-   <div class="field" style="margin-bottom:.3rem"><label for="pw">Password</label><input id="pw" name="password" type="password" required autocomplete="current-password"></div>
-   <a class="fgt" th:href="@{/forgot}">Forgot Password?</a>
+  <h2 id="ttl">Admin Login</h2>
+  <form th:action="@{/login}" method="post" id="lf">
+   <div class="seg" role="radiogroup" aria-label="Log in as">
+    <label><input type="radio" name="as" value="admin" th:checked="${tab == null or tab == 'admin'}"><span>Admin</span></label>
+    <label><input type="radio" name="as" value="staff" th:checked="${tab == 'staff'}"><span>Staff</span></label>
+    <label><input type="radio" name="as" value="guest" th:checked="${tab == 'guest'}"><span>Guest</span></label></div>
+   <div id="creds">
+    <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" placeholder="you@facility.org" required autocomplete="username"></div>
+    <div class="field" style="margin-bottom:.3rem"><label for="pw">Password</label><input id="pw" name="password" type="password" required autocomplete="current-password"></div>
+    <a class="fgt" th:href="@{/forgot}">Forgot Password?</a></div>
+   <p id="gnote" class="gnote hidden">Browse the dashboard and blood stock with limited, view-only access. Recording donations and managing donors need a verified account.</p>
    <div th:replace="~{fragments :: notice(${error})}"></div>
-   <button class="btn full">Login</button></form>
-  <p class="alt">Don't have an account? <a th:href="@{/signup}">Sign up</a></p></div>
- <div class="auth-side">
-  <svg class="art" viewBox="0 0 280 200" role="img" aria-label="Blood donation illustration">
-   <circle cx="150" cy="95" r="62" fill="#1f6fb2"/><circle cx="238" cy="150" r="22" fill="#1f6fb2"/>
-   <path d="M150 45c18 26 34 44 34 64a34 34 0 0 1-68 0c0-20 16-38 34-64z" fill="#fdf8ee"/>
-   <path d="M60 120h46l12-22 16 44 14-30 12 8h40" fill="none" stroke="#4a0808" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-   <g stroke="#fdf8ee" stroke-width="1" opacity=".5"><path d="M20 30h24M32 18v24M250 40h24M262 28v24"/></g></svg>
+   <div class="actions"><button type="button" class="btn ghost" id="clr" data-clear>Clear</button><button class="btn" id="go">Login</button></div></form>
+  <p class="alt" id="alt"><span data-for="admin">Don't have an account? <a th:href="@{/signup}">Sign up</a></span><span data-for="staff" class="hidden">Staff accounts are created by your Admin.</span><span data-for="guest" class="hidden">Guests have view-only access.</span></p></div>
+ <div class="auth-side"><div class="side-col">
+  <a th:replace="~{fragments :: logo(@{/})}"></a>
+  <img class="art" th:src="@{/img/login-illustration.png}" alt="Healthcare workers caring for a patient">
   <p class="lead">PulseSync is a smarter way to manage blood donation records.</p>
   <div class="feat"><h4>Record Blood Donations Efficiently</h4><div>Log every donation accurately and securely.</div></div>
   <div class="feat"><h4>Donor Management</h4><div>Organize and maintain donor information.</div></div>
   <div class="feat"><h4>Blood Inventory</h4><div>Monitor available blood types and quantities.</div></div>
- </div></div>
+ </div></div></div>
 <div th:replace="~{fragments :: flash}"></div></body></html>

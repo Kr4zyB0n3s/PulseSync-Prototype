@@ -4,7 +4,7 @@
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
 <form id="rec" th:action="@{/app/record}" method="post">
 <div class="pagehead"><h1>Donor Information</h1>
- <div class="acts"><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
+ <div class="acts"><a class="btn light sm" th:href="@{/app/dashboard}">&larr; Back</a><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
   <button class="btn light sm" type="reset">Refresh</button></div></div>
 <div class="sheet">
  <div class="cols">

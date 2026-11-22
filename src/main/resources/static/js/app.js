@@ -83,3 +83,51 @@ if (rec) {
   });
   evaluate();
 }
+
+// ---------- server-rendered message box (permission warnings) ----------
+document.addEventListener("click", e => {
+  const m = e.target.closest(".modal-back.srv"); if (!m) return;
+  if (e.target === m || e.target.closest("[data-close]")) m.remove();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal-back.srv").forEach(m => m.remove()); });
+const warnBtn = document.querySelector(".modal-back.srv [data-close]"); if (warnBtn) warnBtn.focus();
+
+// ---------- login: Admin / Staff / Guest tabs ----------
+const lf = document.getElementById("lf");
+if (lf) {
+  const T = {admin: "Admin Login", staff: "Staff Login", guest: "Guest Access"};
+  const sync = () => {
+    let on = lf.querySelector("input[name=as]:checked"); if (!on) { on = lf.querySelector("input[name=as]"); on.checked = true; }
+    const v = on.value, g = v === "guest";
+    document.getElementById("ttl").textContent = T[v];
+    document.getElementById("creds").classList.toggle("hidden", g);
+    document.getElementById("gnote").classList.toggle("hidden", !g);
+    lf.querySelectorAll("#creds input").forEach(i => { i.disabled = g; i.required = !g; });
+    document.getElementById("go").textContent = g ? "Continue as Guest" : "Login";
+    document.getElementById("clr").classList.toggle("hidden", g);
+    document.querySelectorAll("#alt [data-for]").forEach(s => s.classList.toggle("hidden", s.dataset.for !== v));
+  };
+  lf.addEventListener("change", sync); sync();
+}
+
+// ---------- table filter (donors) ----------
+document.querySelectorAll("input[data-filter]").forEach(inp => inp.addEventListener("input", () => {
+  const q = inp.value.trim().toLowerCase();
+  document.querySelectorAll(inp.dataset.filter + " tbody tr").forEach(r => { r.classList.toggle("hidden", q && !r.textContent.toLowerCase().includes(q)); });
+}));
+
+
+// ---------- Clear button: resets the fields of its form to their defaults (keeps the Admin/Staff/Guest tab) ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-clear]"); if (!b) return;
+  const f = b.closest("form"); if (!f) return;
+  f.querySelectorAll("input, select, textarea").forEach(el => {
+    if (el.type === "radio" || el.type === "hidden" || el.type === "submit") return;
+    if (el.type === "checkbox") el.checked = el.defaultChecked;
+    else if (el.tagName === "SELECT") { const i = [...el.options].findIndex(o => o.defaultSelected); el.selectedIndex = i < 0 ? 0 : i; }
+    else el.value = el.defaultValue;
+    el.dispatchEvent(new Event("input", {bubbles: true}));
+  });
+  f.querySelectorAll(".notice").forEach(n => n.remove());
+  const first = f.querySelector("input:not([type=radio]):not([type=hidden]):not(:disabled), select, textarea"); if (first) first.focus();
+});

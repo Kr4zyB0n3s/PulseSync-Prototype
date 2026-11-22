@@ -1,27 +1,33 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(t)"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script th:src="@{/js/view.js}"></script>
+<script th:src="@{/js/view.js(v=5)}"></script>
 <title th:text="${t}">PulseSync</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&amp;display=swap">
-<link rel="stylesheet" th:href="@{/css/style.css}"><script th:src="@{/js/app.js}" defer></script></head>
+<link rel="stylesheet" th:href="@{/css/style.css(v=5)}"><script th:src="@{/js/app.js(v=5)}" defer></script></head>
 <body>
 <!-- swap the text inside this fragment for an <img> once the real logo exists -->
-<a th:fragment="logo(url)" class="logo" th:href="${url}">[ LOGO ]</a>
+<a th:fragment="logo(url)" class="logo" th:href="${url}">[ Skadooosh ]</a>
 
 <div th:fragment="nav(active)" class="bar"><a th:replace="~{fragments :: logo(@{/app/dashboard})}"></a>
   <nav>
     <a th:href="@{/app/dashboard}" th:classappend="${active=='dashboard'} ? 'act'">Home</a>
-    <a th:href="@{/app/record}" th:classappend="${active=='record'} ? 'act'">Record</a>
+    <a th:href="@{/app/record}" th:classappend="${active=='record'} ? 'act'">Record<svg th:if="${role=='guest'}" class="lk" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Needs a verified account"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></a>
     <a th:href="@{/app/inventory}" th:classappend="${active=='inventory'} ? 'act'">Blood Inventory</a>
-    <a th:href="@{/app/donors}" th:classappend="${active=='donors'} ? 'act'">Manage Donors</a>
+    <a th:href="@{/app/donors}" th:classappend="${active=='donors'} ? 'act'">Manage Donors<svg th:if="${role=='guest'}" class="lk" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Needs a verified account"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></a>
   </nav>
+  <span class="role" th:if="${role}" th:text="${role}">admin</span>
   <form th:action="@{/logout}" method="post"><button class="iconbtn" title="Log out" aria-label="Log out">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></form></div>
 
-<div th:fragment="flash" th:if="${msg}" class="toast" role="status">
-  <span class="ico ok">&#10003;</span><span th:text="${msg}"></span><button type="button" class="x" aria-label="Dismiss">&times;</button></div>
+<th:block th:fragment="flash">
+  <div th:if="${msg}" class="toast" role="status">
+    <span class="ico ok">&#10003;</span><span th:text="${msg}"></span><button type="button" class="x" aria-label="Dismiss">&times;</button></div>
+  <div th:if="${warn}" class="modal-back srv" role="presentation"><div class="modal" role="alertdialog" aria-modal="true">
+    <span class="ico bad">!</span><p th:text="${warn}"></p>
+    <div class="acts"><button type="button" class="btn ghost sm" data-close>Close</button><a th:if="${role == 'guest'}" class="btn sm" th:href="@{/login}">Log in</a></div></div></div>
+</th:block>
 
 <div th:fragment="notice(text)" th:if="${text}" class="notice" role="alert"><span class="ico bad">!</span><span th:text="${text}"></span></div>
 </body></html>

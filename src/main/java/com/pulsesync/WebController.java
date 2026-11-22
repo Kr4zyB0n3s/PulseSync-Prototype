@@ -1,6 +1,8 @@
 package com.pulsesync;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.dao.DataAccessException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,6 +20,13 @@ public class WebController {
     private final SupabaseAuth auth;
     public WebController(BloodService blood, SupabaseAuth auth) { this.blood = blood; this.auth = auth; }
 
+    /** Role of the signed-in user (admin / staff / guest), available to every template as ${role}. */
+    @ModelAttribute("role")
+    public String currentRole(HttpServletRequest r) {
+        HttpSession s = r.getSession(false);
+        return s == null ? null : (String) s.getAttribute("role");
+    }
+
     // ---------- public ----------
     @GetMapping("/")
     public String home(@RequestParam(required = false) String q, Model m) {
@@ -30,9 +39,26 @@ public class WebController {
     @GetMapping("/login") public String loginPage() { return "login"; }
 
     @PostMapping("/login")
-    public String login(@RequestParam String email, @RequestParam String password, HttpSession s, Model m) {
+    public String login(@RequestParam(defaultValue = "admin") String as, @RequestParam(defaultValue = "") String email,
+                        @RequestParam(defaultValue = "") String password, HttpSession s, Model m) {
+        m.addAttribute("tab", as);
+        if (as.equals("guest")) {                       // limited, view-only access
+            s.setAttribute("user", "guest");
+            s.setAttribute("role", "guest");
+            return "redirect:/app/dashboard";
+        }
+        if (!as.equals("admin") && !as.equals("staff")) { m.addAttribute("error", "Choose Admin, Staff or Guest."); return "login"; }
+        if (email.isBlank() || password.isBlank()) { m.addAttribute("error", "Enter your email and password."); return "login"; }
         try {
-            s.setAttribute("user", auth.login(email, password));
+            String verified = auth.login(email.trim(), password);
+            String actual = blood.roleOf(verified);
+            if (!actual.equals(as)) {
+                m.addAttribute("error", "This is a" + (actual.equals("admin") ? "n Admin" : " Staff") + " account. Choose the "
+                        + (actual.equals("admin") ? "Admin" : "Staff") + " tab to log in.");
+                return "login";
+            }
+            s.setAttribute("user", verified);
+            s.setAttribute("role", actual);
             return "redirect:/app/dashboard";
         } catch (RuntimeException e) { m.addAttribute("error", e.getMessage()); return "login"; }
     }
@@ -140,6 +166,7 @@ public class WebController {
         m.addAttribute("active", "donors");
         m.addAttribute("donors", blood.donors());
         m.addAttribute("types", TYPES);
+        m.addAttribute("staff", blood.staff());
         return "donors";
     }
 
@@ -154,6 +181,27 @@ public class WebController {
     public String deleteDonor(@PathVariable UUID id, RedirectAttributes ra) {
         blood.deleteDonor(id);
         ra.addFlashAttribute("msg", "Donor deleted");
+        return "redirect:/app/donors";
+    }
+
+    /** Admin only (enforced in the interceptor): create a staff login. */
+    @PostMapping("/app/staff")
+    public String createStaff(@RequestParam String email, @RequestParam String password, RedirectAttributes ra) {
+        email = email.trim();
+        if (email.isBlank() || password.length() < 6) {
+            ra.addFlashAttribute("warn", "Enter an email and a password of at least 6 characters.");
+            return "redirect:/app/donors";
+        }
+        try {
+            blood.setRole(email, "staff");              // role first, so the account can never exist as an admin by accident
+            auth.createStaff(email, password);
+            ra.addFlashAttribute("msg", "Staff account created. They may need to confirm their email, then log in on the Staff tab.");
+        } catch (DataAccessException e) {
+            ra.addFlashAttribute("warn", "Could not save the staff role. Create the user_roles table first (see database/schema.sql).");
+        } catch (RuntimeException e) {
+            blood.deleteRole(email);
+            ra.addFlashAttribute("warn", e.getMessage());
+        }
         return "redirect:/app/donors";
     }
 }

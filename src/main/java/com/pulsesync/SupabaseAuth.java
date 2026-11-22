@@ -30,6 +30,10 @@ public class SupabaseAuth {
         post("/auth/v1/signup", Map.of("email", email, "password", password, "data", Map.of("organization", organization)));
     }
 
+    public void createStaff(String email, String password) {
+        post("/auth/v1/signup", Map.of("email", email, "password", password, "data", Map.of("account_type", "staff")));
+    }
+
     public void recover(String email) { post("/auth/v1/recover", Map.of("email", email)); }
 
     private JsonNode post(String path, Object body) {

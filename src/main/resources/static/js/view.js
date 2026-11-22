@@ -24,9 +24,10 @@
       var m = d.classList.contains("mobile"), label = m ? "Switch to desktop view" : "Switch to mobile view";
       btn.innerHTML = m ? MONITOR : PHONE; btn.title = label; btn.setAttribute("aria-label", label);
     }
-    btn.addEventListener("click", function () {
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".vt")) return;
       choice = d.classList.contains("mobile") ? "desktop" : "mobile";
-      try { localStorage.setItem(KEY, choice); } catch (e) {}
+      try { localStorage.setItem(KEY, choice); } catch (err) {}
       apply(); paint();
     });
     var host = document.querySelector(".bar") || document.querySelector(".topbar");

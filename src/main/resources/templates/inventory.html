@@ -5,7 +5,7 @@
 <div class="page"><h1>Blood Inventory</h1><div class="grid">
  <div class="box" th:each="i : ${items}"><div class="type" th:text="${i.blood_type}"></div>
   <div class="big"><span th:text="${i.units}"></span> <small>units</small></div>
-  <div class="bloodbar"><i th:style="'width:' + ${T(java.lang.Math).min(100, i.units * 2.5)} + '%'"></i></div>
+  <div class="bloodbar"><i th:style="'width:' + ${i.units gt 40 ? 100 : i.units * 2.5} + '%'"></i></div>
   <span class="badge" th:if="${i.units lt low}">Low stock</span>
   <form class="adjust" th:action="@{/app/inventory/adjust}" method="post">
    <input type="hidden" name="type" th:value="${i.blood_type}">

@@ -2,15 +2,27 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Manage Donors')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
-<div class="pagehead"><h1>Manage Donors</h1></div>
+<div class="pagehead"><h1>Manage Donors</h1><div class="acts"><a class="btn light sm" th:href="@{/app/dashboard}">&larr; Back</a></div></div>
 <div class="sheet">
  <form class="addrow" th:action="@{/app/donors}" method="post">
   <div class="field"><label for="n">Full name</label><input id="n" name="name" required></div>
   <div class="field"><label for="t">Blood type</label><select id="t" name="type"><option th:each="t : ${types}" th:text="${t}"></option></select></div>
   <div class="field"><label for="c">Contact</label><input id="c" name="contact" placeholder="+63"></div>
-  <button class="btn">Add donor</button></form>
- <div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Contact</th><th>Last donation</th><th></th></tr></thead><tbody>
+  <div class="btns"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn">Add donor</button></div></form>
+
+ <input class="filter" type="search" placeholder="Search donors by name, type or contact" aria-label="Search donors" data-filter="#dt">
+ <div class="tw"><table id="dt"><thead><tr><th>Name</th><th>Type</th><th>Contact</th><th>Last donation</th><th></th></tr></thead><tbody>
   <tr th:each="d : ${donors}"><td th:text="${d.full_name}"></td><td th:text="${d.blood_type}"></td><td th:text="${d.contact}"></td><td th:text="${d.last_donation} ?: '—'"></td>
    <td><form th:action="@{/app/donors/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this donor? This cannot be undone." style="margin:0"><button class="btn danger sm">Delete</button></form></td></tr>
   <tr th:if="${#lists.isEmpty(donors)}"><td colspan="5">No donors yet. Add the first one above.</td></tr></tbody></table></div>
+
+ <th:block th:if="${role == 'admin'}">
+  <h2>Staff accounts</h2>
+  <p class="hint">Staff can record donations and manage donors, but cannot delete donors or create accounts.</p>
+  <form class="addrow staff" th:action="@{/app/staff}" method="post">
+   <div class="field"><label for="se">Staff email</label><input id="se" name="email" type="email" required autocomplete="off"></div>
+   <div class="field"><label for="sp">Temporary password</label><input id="sp" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
+   <div class="btns"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn">Create staff account</button></div></form>
+  <div class="tw" th:if="${!#lists.isEmpty(staff)}"><table><thead><tr><th>Staff email</th></tr></thead><tbody>
+   <tr th:each="u : ${staff}"><td th:text="${u.email}"></td></tr></tbody></table></div></th:block>
 </div><div th:replace="~{fragments :: flash}"></div></body></html>

@@ -4,9 +4,9 @@
 <body>
 <div class="topbar"><a href="#about">About</a><a href="#faqs">FAQs</a><a href="#donate">Donate</a><a href="#contact">Contact</a></div>
 <div class="welcome"><a th:replace="~{fragments :: logo(@{/})}"></a>
-  <h1>Welcome to PulseSync</h1><p>Together, We Keep Life Flowing</p></div>
+  <h1>Welcome to PulseSync</h1><p>Your soul is mine :>></p></div>
 <div class="panel" id="search"><h2>How can we help you?</h2>
-  <a class="btn light" th:href="@{/login}">Admin Login</a>
+  <a class="btn light" th:href="@{/login}">Login</a>
   <p class="ask">Looking for an available Blood Product?</p>
   <form class="search" th:action="@{/}" method="get" role="search">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -19,6 +19,7 @@
       <span th:text="${i.units} + ' units'"></span></div>
     <div class="notice" th:if="${#lists.isEmpty(results)}"><span class="ico bad">!</span><span>No matching blood type. Try A+, O-, AB+ and so on.</span></div></div>
 </div>
+<div class="infogrid">
 <div class="info" id="about"><h2>About PulseSync</h2><p>PulseSync helps blood banks and healthcare facilities track blood inventory, record donations and manage donors in one place, so critical shortages are spotted early.</p></div>
 <div class="info" id="faqs"><h2>FAQs</h2>
   <details><summary>Who can log in?</summary><p>Only authorized staff of a registered healthcare facility or blood bank. Create an account from the admin login page.</p></details>
@@ -26,5 +27,6 @@
   <details><summary>Is donor information public?</summary><p>No. Donor records are only visible to signed-in administrators.</p></details></div>
 <div class="info" id="donate"><h2>Donate</h2><p>Ready to give blood? Contact your nearest Philippine Red Cross chapter or partner hospital to find out when and where the next donation drive is.</p></div>
 <div class="info" id="contact"><h2>Contact</h2><p>To register your facility or ask about PulseSync, reach out to your local chapter administrator.</p></div>
+</div>
 <div class="foot">PulseSync &mdash; Together, We Keep Life Flowing</div>
 <div th:replace="~{fragments :: flash}"></div></body></html>
