@@ -7,17 +7,14 @@ document.addEventListener("click", e => {
   b.appendChild(r); setTimeout(() => r.remove(), 600);
 });
 
-// ---------- live date + time (dashboard) ----------
 const clock = document.getElementById("clock");
 if (clock) {
   const tick = () => clock.textContent = new Date().toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"});
   tick(); setInterval(tick, 1000);
 }
 
-// ---------- toast dismiss ----------
 document.querySelectorAll(".toast .x").forEach(x => x.addEventListener("click", () => x.closest(".toast").remove()));
 
-// ---------- styled confirm box (replaces window.confirm) ----------
 function askConfirm(text) {
   return new Promise(resolve => {
     const back = document.createElement("div"); back.className = "modal-back";
@@ -38,7 +35,6 @@ document.addEventListener("submit", e => {
   askConfirm(q).then(ok => { if (ok) { f.dataset.ok = "1"; f.submit(); } });
 });
 
-// ---------- record page: expanders + live eligibility ----------
 document.querySelectorAll(".xp-head").forEach(b => b.addEventListener("click", () => {
   const ta = b.nextElementSibling, open = b.getAttribute("aria-expanded") === "true";
   b.setAttribute("aria-expanded", String(!open)); ta.classList.toggle("hidden", open); if (!open) ta.focus();
@@ -84,7 +80,6 @@ if (rec) {
   evaluate();
 }
 
-// ---------- server-rendered message box (permission warnings) ----------
 document.addEventListener("click", e => {
   const m = e.target.closest(".modal-back.srv"); if (!m) return;
   if (e.target === m || e.target.closest("[data-close]")) m.remove();
@@ -92,7 +87,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal-back.srv").forEach(m => m.remove()); });
 const warnBtn = document.querySelector(".modal-back.srv [data-close]"); if (warnBtn) warnBtn.focus();
 
-// ---------- login: Admin / Staff / Guest tabs ----------
+
 const lf = document.getElementById("lf");
 if (lf) {
   const T = {admin: "Admin Login", staff: "Staff Login", guest: "Guest Access"};
@@ -110,14 +105,12 @@ if (lf) {
   lf.addEventListener("change", sync); sync();
 }
 
-// ---------- table filter (donors) ----------
 document.querySelectorAll("input[data-filter]").forEach(inp => inp.addEventListener("input", () => {
   const q = inp.value.trim().toLowerCase();
   document.querySelectorAll(inp.dataset.filter + " tbody tr").forEach(r => { r.classList.toggle("hidden", q && !r.textContent.toLowerCase().includes(q)); });
 }));
 
 
-// ---------- Clear button: resets the fields of its form to their defaults (keeps the Admin/Staff/Guest tab) ----------
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-clear]"); if (!b) return;
   const f = b.closest("form"); if (!f) return;

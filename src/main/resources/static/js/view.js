@@ -1,4 +1,3 @@
-// Layout switcher: picks mobile/desktop layout automatically and lets the user override it with the icon button.
 (function () {
   var d = document.documentElement, KEY = "ps-view", choice = null;
   try { choice = localStorage.getItem(KEY); } catch (e) {}
@@ -6,7 +5,7 @@
   function apply() {
     var mobile = choice ? choice === "mobile" : window.matchMedia("(max-width:900px)").matches;
     d.classList.toggle("mobile", mobile);
-    // mobile view chosen on a wide screen -> show a centred phone-width column
+
     d.classList.toggle("framed", mobile && choice === "mobile" && window.innerWidth > 900);
     var mv = document.querySelector("meta[name=viewport]");
     if (mv) mv.content = (choice === "desktop" && screen.width < 900) ? "width=1100" : "width=device-width, initial-scale=1";

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&amp;display=swap">
 <link rel="stylesheet" th:href="@{/css/style.css(v=5)}"><script th:src="@{/js/app.js(v=5)}" defer></script></head>
 <body>
-<!-- swap the text inside this fragment for an <img> once the real logo exists -->
+
 <a th:fragment="logo(url)" class="logo" th:href="${url}">[ Skadooosh ]</a>
 
 <div th:fragment="nav(active)" class="bar"><a th:replace="~{fragments :: logo(@{/app/dashboard})}"></a>

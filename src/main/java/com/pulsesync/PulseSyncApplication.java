@@ -19,12 +19,7 @@ import java.net.URI;
 public class PulseSyncApplication {
     public static void main(String[] args) { SpringApplication.run(PulseSyncApplication.class, args); }
 
-    /**
-     * Every /app/** page needs a session, and each role has limits:
-     *   guest : view dashboard + inventory only
-     *   staff : everything except deleting donors and managing staff accounts
-     *   admin : everything
-     */
+
     @Configuration
     static class WebConfig implements WebMvcConfigurer {
         @Override
@@ -50,7 +45,7 @@ public class PulseSyncApplication {
             }).addPathPatterns("/app/**");
         }
 
-        /** Lowest role allowed: "any" (guests too), "staff" or "admin". */
+
         private static String need(String path, boolean get) {
             if (get && (path.equals("/app/dashboard") || path.equals("/app/inventory"))) return "any";
             if (path.equals("/app/staff") || (path.startsWith("/app/donors/") && path.endsWith("/delete"))) return "admin";

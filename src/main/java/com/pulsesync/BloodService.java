@@ -69,8 +69,7 @@ public class BloodService {
         if (!found.isEmpty()) return found.get(0);
         return db.queryForObject("insert into donors (full_name, blood_type, contact) values (?,?,?) returning id", UUID.class, name, type, contact);
     }
-    // ---------- account roles (admin / staff) ----------
-    /** Role stored for this account. Accounts without a row are admins (they signed up through the Sign Up page). */
+
     public String roleOf(String email) {
         try {
             List<String> r = db.queryForList("select role from user_roles where lower(email) = lower(?)", String.class, email);

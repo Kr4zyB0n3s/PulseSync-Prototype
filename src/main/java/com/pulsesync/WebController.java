@@ -20,14 +20,12 @@ public class WebController {
     private final SupabaseAuth auth;
     public WebController(BloodService blood, SupabaseAuth auth) { this.blood = blood; this.auth = auth; }
 
-    /** Role of the signed-in user (admin / staff / guest), available to every template as ${role}. */
     @ModelAttribute("role")
     public String currentRole(HttpServletRequest r) {
         HttpSession s = r.getSession(false);
         return s == null ? null : (String) s.getAttribute("role");
     }
 
-    // ---------- public ----------
     @GetMapping("/")
     public String home(@RequestParam(required = false) String q, Model m) {
         m.addAttribute("q", q);
@@ -89,7 +87,6 @@ public class WebController {
 
     @PostMapping("/logout") public String logout(HttpSession s) { s.invalidate(); return "redirect:/"; }
 
-    // ---------- admin ----------
     @GetMapping("/app/dashboard")
     public String dashboard(Model m) {
         m.addAttribute("active", "dashboard");
@@ -112,7 +109,6 @@ public class WebController {
     }
     private static String cleanContact(String c) { c = c.trim(); return c.equals("+63") ? "" : c; }
 
-    /** "Add Donor" button: register the donor only, no donation. */
     @PostMapping("/app/record/donor")
     public String addDonorFromRecord(@RequestParam(defaultValue = "") String firstName, @RequestParam(defaultValue = "") String middleName,
                                      @RequestParam(defaultValue = "") String lastName, @RequestParam(defaultValue = "") String bloodType,
@@ -126,7 +122,6 @@ public class WebController {
         return "redirect:/app/record";
     }
 
-    /** "Done" button: screen the donor; if eligible, save the donor and record one unit. */
     @PostMapping("/app/record")
     public String saveRecord(@RequestParam String firstName, @RequestParam(defaultValue = "") String middleName, @RequestParam String lastName,
                              @RequestParam String bloodType, @RequestParam String sex, @RequestParam int age,
@@ -184,7 +179,6 @@ public class WebController {
         return "redirect:/app/donors";
     }
 
-    /** Admin only (enforced in the interceptor): create a staff login. */
     @PostMapping("/app/staff")
     public String createStaff(@RequestParam String email, @RequestParam String password, RedirectAttributes ra) {
         email = email.trim();

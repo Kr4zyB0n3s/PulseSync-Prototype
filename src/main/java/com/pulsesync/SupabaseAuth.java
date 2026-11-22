@@ -12,7 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 
-/* supabase blabla*/
+
 @Service
 public class SupabaseAuth {
     private final HttpClient http = HttpClient.newHttpClient();
@@ -20,7 +20,7 @@ public class SupabaseAuth {
     @Value("${supabase.url}") private String url;
     @Value("${supabase.key}") private String key;
 
-    /* email blabla*/
+
     public String login(String email, String password) {
         JsonNode n = post("/auth/v1/token?grant_type=password", Map.of("email", email, "password", password));
         return n.path("user").path("email").asText(email);
