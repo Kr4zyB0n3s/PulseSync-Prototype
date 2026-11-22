@@ -20,7 +20,7 @@ public class BloodService {
         String like = "%" + (q == null ? "" : q.trim()) + "%";
         return db.queryForList("select * from blood_drives where drive_date >= current_date and (title ilike ? or location ilike ?) order by drive_date", like, like);
     }
-    /** Public search: blood types whose name starts with the query (A, AB+, o- ...). */
+
     public List<Map<String, Object>> searchType(String q) {
         return db.queryForList("select * from blood_inventory where blood_type ilike ? order by blood_type", q.trim() + "%");
     }
@@ -46,7 +46,7 @@ public class BloodService {
         db.update("update blood_inventory set units = units + ? where blood_type = ?", units, type);
         db.update("update donors set last_donation = ? where id = ?", date, donorId);
     }
-    /** Returns why a donor must be deferred; an empty list means eligible. Mirror any change in app.js. */
+
     public List<String> deferralReasons(String sex, int age, int sys, int dia, int pulse, double temp, double weight, double hb, boolean validId, boolean consent) {
         List<String> r = new java.util.ArrayList<>();
         if (age < 16 || age > 65) r.add("age must be between 16 and 65");
@@ -61,7 +61,6 @@ public class BloodService {
         return r;
     }
 
-    /** Re-uses an existing donor with the same name, type and contact, otherwise registers a new one. */
     @Transactional
     public UUID findOrCreateDonor(String name, String type, String contact) {
         List<UUID> found = db.query("select id from donors where lower(full_name) = lower(?) and blood_type = ? and coalesce(contact,'') = ? limit 1",
@@ -70,11 +69,45 @@ public class BloodService {
         return db.queryForObject("insert into donors (full_name, blood_type, contact) values (?,?,?) returning id", UUID.class, name, type, contact);
     }
 
-    public String roleOf(String email) {
+    public String roleOf(String email, String accountType) {
         try {
             List<String> r = db.queryForList("select role from user_roles where lower(email) = lower(?)", String.class, email);
-            return r.isEmpty() ? "admin" : r.get(0);
-        } catch (DataAccessException e) { return "admin"; }   // table not created yet
+            if (!r.isEmpty()) return r.get(0);
+        } catch (DataAccessException e) { /* table not created yet: fall through */ }
+        return accountType.equals("staff") || accountType.equals("user") ? accountType : "admin";
+    }
+
+    public Map<String, Object> profile(String email) {
+        Map<String, Object> out = new java.util.HashMap<>();
+        for (String k : List.of("full_name", "contact", "sex", "birth_date", "address", "blood_type", "position", "organization", "completed")) out.put(k, null);
+        try {
+            List<Map<String, Object>> r = db.queryForList("select * from profiles where lower(email) = lower(?)", email);
+            if (!r.isEmpty()) out.putAll(r.get(0));
+        } catch (DataAccessException ignored) { }
+        return out;
+    }
+    /** True once the person has saved their profile. If the table is missing we do not nag. */
+    public boolean profileDone(String email) {
+        try {
+            Boolean b = db.queryForObject("select coalesce(bool_or(completed), false) from profiles where lower(email) = lower(?)", Boolean.class, email);
+            return Boolean.TRUE.equals(b);
+        } catch (DataAccessException e) { return true; }
+    }
+
+    public void seedProfile(String email, String fullName, String organization) {
+        try {
+            db.update("insert into profiles (email, full_name, organization) values (lower(?), ?, ?) on conflict (email) do nothing", email, fullName, organization);
+        } catch (DataAccessException ignored) { }
+    }
+    public void saveProfile(String email, String fullName, String contact, String sex, java.time.LocalDate birth, String address,
+                            String bloodType, String position, String organization) {
+        db.update("""
+                insert into profiles (email, full_name, contact, sex, birth_date, address, blood_type, position, organization, completed, updated_at)
+                values (lower(?), ?, ?, ?, cast(? as date), ?, ?, ?, ?, true, now())
+                on conflict (email) do update set full_name = excluded.full_name, contact = excluded.contact, sex = excluded.sex,
+                  birth_date = excluded.birth_date, address = excluded.address, blood_type = excluded.blood_type,
+                  position = excluded.position, organization = excluded.organization, completed = true, updated_at = now()
+                """, email, fullName, contact, sex, birth == null ? null : birth.toString(), address, bloodType, position, organization);
     }
     public void setRole(String email, String role) {
         db.update("insert into user_roles (email, role) values (lower(?), ?) on conflict (email) do update set role = excluded.role", email, role);

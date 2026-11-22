@@ -43,7 +43,7 @@ document.querySelectorAll(".xp-head").forEach(b => b.addEventListener("click", (
 const rec = document.getElementById("rec");
 if (rec) {
   const $ = id => document.getElementById(id), num = id => parseFloat($(id).value);
-  // keep these in sync with BloodService.deferralReasons (server re-checks on save)
+
   function reasons() {
     const r = [], age = num("age"), sex = $("sex").value, sys = num("sys"), dia = num("dia"), pul = num("pul"),
           tp = num("tp"), wt = num("wt"), hb = num("hb");
@@ -90,7 +90,7 @@ const warnBtn = document.querySelector(".modal-back.srv [data-close]"); if (warn
 
 const lf = document.getElementById("lf");
 if (lf) {
-  const T = {admin: "Admin Login", staff: "Staff Login", guest: "Guest Access"};
+  const T = {admin: "Admin Login", staff: "Staff Login", user: "User Login", guest: "Guest Access"};
   const sync = () => {
     let on = lf.querySelector("input[name=as]:checked"); if (!on) { on = lf.querySelector("input[name=as]"); on.checked = true; }
     const v = on.value, g = v === "guest";
@@ -124,3 +124,15 @@ document.addEventListener("click", e => {
   f.querySelectorAll(".notice").forEach(n => n.remove());
   const first = f.querySelector("input:not([type=radio]):not([type=hidden]):not(:disabled), select, textarea"); if (first) first.focus();
 });
+
+const sf = document.getElementById("sf");
+if (sf) {
+  const sync = () => {
+    let on = sf.querySelector("input[name=as]:checked"); if (!on) { on = sf.querySelector("input[name=as]"); on.checked = true; }
+    const admin = on.value === "admin", org = document.getElementById("orgField");
+    org.classList.toggle("hidden", !admin);
+    org.querySelector("input").disabled = !admin; org.querySelector("input").required = admin;
+    sf.querySelectorAll("[data-for]").forEach(x => x.classList.toggle("hidden", x.dataset.for !== on.value));
+  };
+  sf.addEventListener("change", sync); sync();
+}

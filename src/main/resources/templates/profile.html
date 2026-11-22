@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My Profile')}"></head>
+<body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
+<div class="pagehead"><h1>My Profile</h1><div class="acts"><a class="btn light sm" th:href="@{/app/dashboard}">&larr; Back</a></div></div>
+<div class="sheet">
+ <div class="who"><span class="bigav" th:text="${initial}">A</span>
+  <div><b th:text="${me}">Name</b><small><span class="role" th:text="${role}">user</span> <span th:text="${email}">email</span></small></div></div>
+ <form th:action="@{/app/profile}" method="post">
+  <div class="cols">
+   <div>
+    <div class="field"><label for="fn">Full Name</label><input id="fn" name="fullName" th:value="${p.full_name}" required autocomplete="name"></div>
+    <div class="field"><label for="ct">Contact Number</label><input id="ct" name="contact" th:value="${p.contact}" inputmode="tel" placeholder="+63"></div>
+    <div class="trio">
+     <div class="field"><label for="sx">Sex</label><select id="sx" name="sex"><option value="">&ndash;</option><option th:each="x : ${sexes}" th:value="${x}" th:text="${x}" th:selected="${p.sex == x}"></option></select></div>
+     <div class="field"><label for="bt">Blood Type <span class="opt">(Optional)</span></label><select id="bt" name="bloodType"><option value="">&ndash;</option><option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${p.blood_type == t}"></option></select></div>
+     <div class="field"><label for="bd">Date of Birth</label><input id="bd" name="birthDate" type="date" th:value="${p.birth_date}"></div></div></div>
+   <div>
+    <div class="field"><label for="ad">Address</label><textarea id="ad" name="address" rows="3" th:text="${p.address}"></textarea></div>
+    <th:block th:if="${role == 'admin' or role == 'staff'}">
+     <div class="field"><label for="po">Position / Job Title</label><input id="po" name="position" th:value="${p.position}"></div>
+     <div class="field"><label for="og">Organization / Facility</label><input id="og" name="organization" th:value="${p.organization}"></div></th:block></div></div>
+  <div class="end actions2"><button type="button" class="btn ghost" data-clear>Reset</button><button class="btn">Save profile</button></div>
+ </form>
+</div><div th:replace="~{fragments :: flash}"></div></body></html>

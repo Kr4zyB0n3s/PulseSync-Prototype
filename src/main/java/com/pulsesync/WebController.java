@@ -11,11 +11,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Controller
 public class WebController {
     private static final List<String> TYPES = List.of("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-");
+    private static final List<String> SEX = List.of("Male", "Female", "Other");
     private final BloodService blood;
     private final SupabaseAuth auth;
     public WebController(BloodService blood, SupabaseAuth auth) { this.blood = blood; this.auth = auth; }
@@ -24,6 +26,18 @@ public class WebController {
     public String currentRole(HttpServletRequest r) {
         HttpSession s = r.getSession(false);
         return s == null ? null : (String) s.getAttribute("role");
+    }
+
+    @ModelAttribute("me")
+    public String currentName(HttpServletRequest r) {
+        HttpSession s = r.getSession(false);
+        return s == null || s.getAttribute("name") == null ? "" : s.getAttribute("name").toString();
+    }
+
+    @ModelAttribute("initial")
+    public String currentInitial(HttpServletRequest r) {
+        String n = currentName(r).trim();
+        return n.isEmpty() ? "" : n.substring(0, 1).toUpperCase();
     }
 
     @GetMapping("/")
@@ -43,33 +57,50 @@ public class WebController {
         if (as.equals("guest")) {                       // limited, view-only access
             s.setAttribute("user", "guest");
             s.setAttribute("role", "guest");
+            s.setAttribute("name", "Guest");
             return "redirect:/app/dashboard";
         }
-        if (!as.equals("admin") && !as.equals("staff")) { m.addAttribute("error", "Choose Admin, Staff or Guest."); return "login"; }
+        if (!List.of("admin", "staff", "user").contains(as)) { m.addAttribute("error", "Choose Admin, Staff, User or Guest."); return "login"; }
         if (email.isBlank() || password.isBlank()) { m.addAttribute("error", "Enter your email and password."); return "login"; }
         try {
-            String verified = auth.login(email.trim(), password);
-            String actual = blood.roleOf(verified);
+            SupabaseAuth.Account acct = auth.login(email.trim(), password);
+            String actual = blood.roleOf(acct.email(), acct.type());
             if (!actual.equals(as)) {
-                m.addAttribute("error", "This is a" + (actual.equals("admin") ? "n Admin" : " Staff") + " account. Choose the "
-                        + (actual.equals("admin") ? "Admin" : "Staff") + " tab to log in.");
+                String label = actual.substring(0, 1).toUpperCase() + actual.substring(1);
+                m.addAttribute("error", "This is " + (actual.equals("admin") ? "an " : "a ") + label + " account. Choose the " + label + " tab to log in.");
                 return "login";
             }
-            s.setAttribute("user", verified);
+            s.setAttribute("user", acct.email());
             s.setAttribute("role", actual);
+            Object fn = blood.profile(acct.email()).get("full_name");
+            s.setAttribute("name", fn == null || fn.toString().isBlank() ? acct.email().split("@")[0] : fn.toString());
+            if (!blood.profileDone(acct.email())) s.setAttribute("promptProfile", true);   // asks "set up your profile now or later?"
             return "redirect:/app/dashboard";
         } catch (RuntimeException e) { m.addAttribute("error", e.getMessage()); return "login"; }
     }
 
-    @GetMapping("/signup") public String signupPage() { return "signup"; }
+    @GetMapping("/signup")
+    public String signupPage(@RequestParam(defaultValue = "admin") String as, Model m) { m.addAttribute("tab", as); return "signup"; }
 
     @PostMapping("/signup")
-    public String signup(@RequestParam String organization, @RequestParam String email, @RequestParam String password,
-                         @RequestParam String confirm, RedirectAttributes ra, Model m) {
-        if (!password.equals(confirm)) { m.addAttribute("error", "Passwords do not match."); return "signup"; }
+    public String signup(@RequestParam(defaultValue = "admin") String as, @RequestParam(defaultValue = "") String fullName,
+                         @RequestParam(defaultValue = "") String organization, @RequestParam String email,
+                         @RequestParam String password, @RequestParam String confirm, RedirectAttributes ra, Model m) {
+        m.addAttribute("tab", as);
+        fullName = fullName.trim(); organization = organization.trim(); email = email.trim();
+        String err = null;
+        if (!as.equals("admin") && !as.equals("user")) err = "Choose Admin or User.";
+        else if (fullName.isBlank()) err = "Enter your full name.";
+        else if (as.equals("admin") && organization.isBlank()) err = "Enter the organization or healthcare facility name.";
+        else if (password.length() < 6) err = "Password must be at least 6 characters.";
+        else if (!password.equals(confirm)) err = "Passwords do not match.";
+        if (err != null) { m.addAttribute("error", err); return "signup"; }
+        String org = as.equals("admin") ? organization : "";
         try {
-            auth.signUp(email, password, organization);
-            ra.addFlashAttribute("msg", "Account created. Confirm your email if required, then log in.");
+            auth.signUp(email, password, as, fullName, org);
+            try { blood.setRole(email, as); } catch (DataAccessException ignored) { }   // the sign-up data already records the type
+            blood.seedProfile(email, fullName, org);
+            ra.addFlashAttribute("msg", "Account created. Confirm your email if required, then log in on the " + (as.equals("admin") ? "Admin" : "User") + " tab.");
             return "redirect:/login";
         } catch (RuntimeException e) { m.addAttribute("error", e.getMessage()); return "signup"; }
     }
@@ -88,8 +119,12 @@ public class WebController {
     @PostMapping("/logout") public String logout(HttpSession s) { s.invalidate(); return "redirect:/"; }
 
     @GetMapping("/app/dashboard")
-    public String dashboard(Model m) {
+    public String dashboard(Model m, HttpSession s) {
         m.addAttribute("active", "dashboard");
+        if (Boolean.TRUE.equals(s.getAttribute("promptProfile"))) {      // shown once per login
+            m.addAttribute("profilePrompt", true);
+            s.removeAttribute("promptProfile");
+        }
         m.addAttribute("alerts", blood.lowStock());
         m.addAttribute("s", blood.summary());
         m.addAttribute("latest", blood.donations());
@@ -197,5 +232,41 @@ public class WebController {
             ra.addFlashAttribute("warn", e.getMessage());
         }
         return "redirect:/app/donors";
+    }
+
+    @GetMapping("/app/profile")
+    public String profile(Model m, HttpSession s) {
+        String email = (String) s.getAttribute("user");
+        m.addAttribute("active", "profile");
+        m.addAttribute("email", email);
+        m.addAttribute("p", blood.profile(email));
+        m.addAttribute("types", TYPES);
+        m.addAttribute("sexes", SEX);
+        return "profile";
+    }
+
+    @PostMapping("/app/profile")
+    public String saveProfile(@RequestParam String fullName, @RequestParam(defaultValue = "") String contact,
+                              @RequestParam(defaultValue = "") String sex,
+                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate birthDate,
+                              @RequestParam(defaultValue = "") String address, @RequestParam(defaultValue = "") String bloodType,
+                              @RequestParam(defaultValue = "") String position, @RequestParam(defaultValue = "") String organization,
+                              HttpSession s, RedirectAttributes ra) {
+        String email = (String) s.getAttribute("user");
+        String err = null;
+        if (fullName.isBlank()) err = "Please enter your full name.";
+        else if (birthDate != null && birthDate.isAfter(LocalDate.now())) err = "Date of birth cannot be in the future.";
+        else if (!bloodType.isEmpty() && !TYPES.contains(bloodType)) err = "Choose a valid blood type.";
+        else if (!sex.isEmpty() && !SEX.contains(sex)) err = "Choose a valid option for sex.";
+        if (err != null) { ra.addFlashAttribute("warn", err); return "redirect:/app/profile"; }
+        try {
+            blood.saveProfile(email, fullName.trim(), contact.trim(), sex, birthDate, address.trim(), bloodType, position.trim(), organization.trim());
+            s.setAttribute("name", fullName.trim());
+            ra.addFlashAttribute("msg", "Profile saved.");
+            return "redirect:/app/dashboard";
+        } catch (DataAccessException e) {
+            ra.addFlashAttribute("warn", "Could not save the profile. Create the profiles table first (see database/schema.sql).");
+            return "redirect:/app/profile";
+        }
     }
 }

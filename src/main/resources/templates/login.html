@@ -9,15 +9,16 @@
    <div class="seg" role="radiogroup" aria-label="Log in as">
     <label><input type="radio" name="as" value="admin" th:checked="${tab == null or tab == 'admin'}"><span>Admin</span></label>
     <label><input type="radio" name="as" value="staff" th:checked="${tab == 'staff'}"><span>Staff</span></label>
+    <label><input type="radio" name="as" value="user" th:checked="${tab == 'user'}"><span>User</span></label>
     <label><input type="radio" name="as" value="guest" th:checked="${tab == 'guest'}"><span>Guest</span></label></div>
    <div id="creds">
     <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" placeholder="you@facility.org" required autocomplete="username"></div>
     <div class="field" style="margin-bottom:.3rem"><label for="pw">Password</label><input id="pw" name="password" type="password" required autocomplete="current-password"></div>
     <a class="fgt" th:href="@{/forgot}">Forgot Password?</a></div>
-   <p id="gnote" class="gnote hidden">Browse the dashboard and blood stock with limited, view-only access. Recording donations and managing donors need a verified account.</p>
+   <p id="gnote" class="gnote hidden">Browse the dashboard and blood stock with limited, view-only access. Recording donations and managing donors need a verified Staff or Admin account.</p>
    <div th:replace="~{fragments :: notice(${error})}"></div>
    <div class="actions"><button type="button" class="btn ghost" id="clr" data-clear>Clear</button><button class="btn" id="go">Login</button></div></form>
-  <p class="alt" id="alt"><span data-for="admin">Don't have an account? <a th:href="@{/signup}">Sign up</a></span><span data-for="staff" class="hidden">Staff accounts are created by your Admin.</span><span data-for="guest" class="hidden">Guests have view-only access.</span></p></div>
+  <p class="alt" id="alt"><span data-for="admin">Don't have an account? <a th:href="@{/signup}">Sign up</a></span><span data-for="staff" class="hidden">Staff accounts are created by your Admin.</span><span data-for="user" class="hidden">New here? <a th:href="@{/signup(as='user')}">Create a User account</a></span><span data-for="guest" class="hidden">Guests have view-only access.</span></p></div>
  <div class="auth-side"><div class="side-col">
   <a th:replace="~{fragments :: logo(@{/})}"></a>
   <img class="art" th:src="@{/img/login-illustration.png}" alt="Healthcare workers caring for a patient">

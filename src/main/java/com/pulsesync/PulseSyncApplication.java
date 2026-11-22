@@ -32,14 +32,11 @@ public class PulseSyncApplication {
                     String role = String.valueOf(s.getAttribute("role"));          // unknown -> least privilege
                     String path = req.getRequestURI();
                     boolean get = "GET".equals(req.getMethod());
-                    String need = need(path, get);
-                    boolean ok = role.equals("admin")
-                            || (role.equals("staff") && !need.equals("admin"))
-                            || (role.equals("guest") && need.equals("any"));
-                    if (ok) return true;
+                    int have = rank(role), required = rank(need(path, get));
+                    if (have >= 0 && have >= required) return true;
                     deny(req, res, path, role.equals("guest")
-                            ? "This action needs a verified account. Please log in as an Admin or Staff member to continue."
-                            : "Only an Admin can do this.");
+                            ? "This action needs a verified account. Please log in as an Admin, Staff or User to continue."
+                            : role.equals("user") ? "This needs a Staff or Admin account." : "Only an Admin can do this.");
                     return false;
                 }
             }).addPathPatterns("/app/**");
@@ -49,7 +46,19 @@ public class PulseSyncApplication {
         private static String need(String path, boolean get) {
             if (get && (path.equals("/app/dashboard") || path.equals("/app/inventory"))) return "any";
             if (path.equals("/app/staff") || (path.startsWith("/app/donors/") && path.endsWith("/delete"))) return "admin";
+            if (path.equals("/app/profile")) return "member";            // any verified account (not guests)
             return "staff";
+        }
+
+
+        private static int rank(String r) {
+            return switch (r) {
+                case "guest", "any" -> 0;
+                case "user", "member" -> 1;
+                case "staff" -> 2;
+                case "admin" -> 3;
+                default -> -1;
+            };
         }
 
         private static void deny(HttpServletRequest req, HttpServletResponse res, String path, String message) throws Exception {

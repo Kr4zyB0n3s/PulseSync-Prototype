@@ -50,6 +50,7 @@ input[type=checkbox]{width:1rem;height:1rem;padding:0;accent-color:var(--maroon)
 .modal-back{position:fixed;inset:0;background:rgba(20,0,0,.6);display:grid;place-items:center;z-index:60;padding:1rem;animation:fade .15s}
 .modal{background:var(--cream);color:var(--maroon);border-radius:28px;padding:1.6rem;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:pop .18s}
 .modal .ico{margin:0 auto .8rem;width:2.6rem;height:2.6rem;font-size:1.3rem}
+.modal h3{font-size:1.05rem;margin-bottom:.35rem}
 .modal p{font-weight:600;margin-bottom:1.2rem}
 .modal .acts{display:flex;gap:.6rem;justify-content:center}
 @keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.92)}}
@@ -103,7 +104,7 @@ input[type=checkbox]{width:1rem;height:1rem;padding:0;accent-color:var(--maroon)
 .feat h4{font-size:.8rem;text-align:center;margin-bottom:.35rem}
 .feat div{background:linear-gradient(180deg,#fdf8ee,#efe3cc);color:var(--maroon);font-size:.78rem;font-weight:500;border-radius:var(--pill) 0 0 var(--pill);padding:clamp(.7rem,2vh,1rem) 1.6rem;box-shadow:inset 10px 0 16px rgba(0,0,0,.16)}
 
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:.25rem;background:#efe3cc;border-radius:var(--pill);padding:.25rem;margin-bottom:1.2rem}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.25rem;background:#efe3cc;border-radius:var(--pill);padding:.25rem;margin-bottom:1.2rem}
 .seg label{margin:0;position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
 .seg span{display:block;text-align:center;padding:.5rem .4rem;border-radius:var(--pill);font-size:.78rem;font-weight:700;color:var(--maroon);transition:background .2s,color .2s}
 .seg input:checked+span{background:var(--maroon);color:var(--cream)}
@@ -134,6 +135,12 @@ html:not(.mobile) .signup .agree{grid-area:a;max-width:34rem;margin:1.2rem auto 
 .bar nav a:hover,.bar nav a.act{border-color:currentColor}
 .bar form{margin:0}
 .role{flex:none;background:var(--maroon);color:var(--cream);border-radius:var(--pill);padding:.2rem .75rem;font-size:.68rem;font-weight:700;text-transform:capitalize;letter-spacing:.02em}
+.avatar{flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--maroon);color:var(--cream);display:grid;place-items:center;font-weight:800;font-size:.8rem;text-decoration:none;transition:transform .2s}
+.avatar:hover{transform:scale(1.08)}.avatar.act{box-shadow:0 0 0 2px var(--cream),0 0 0 4px var(--maroon)}
+.who{display:flex;gap:1rem;align-items:center;margin-bottom:1.6rem}
+.who b{display:block;font-size:1.05rem}.who small{display:flex;gap:.5rem;align-items:center;font-size:.78rem;margin-top:.2rem}
+.bigav{flex:none;width:3.6rem;height:3.6rem;border-radius:50%;background:var(--maroon);color:var(--cream);display:grid;place-items:center;font-weight:800;font-size:1.5rem}
+.actions2{gap:.7rem}.actions2 .btn{min-width:9rem}
 .lk{margin-left:.3rem;vertical-align:-1px;opacity:.65}
 .iconbtn{border:0;background:transparent;color:var(--maroon);cursor:pointer;border-radius:50%;width:2.2rem;height:2.2rem;display:grid;place-items:center;transition:background .2s}
 .iconbtn:hover{background:var(--cream-2)}

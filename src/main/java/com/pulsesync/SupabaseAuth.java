@@ -21,18 +21,27 @@ public class SupabaseAuth {
     @Value("${supabase.key}") private String key;
 
 
-    public String login(String email, String password) {
+    public record Account(String email, String type) { }
+
+    public Account login(String email, String password) {
         JsonNode n = post("/auth/v1/token?grant_type=password", Map.of("email", email, "password", password));
-        return n.path("user").path("email").asText(email);
+        JsonNode u = n.path("user");
+        return new Account(u.path("email").asText(email), u.path("user_metadata").path("account_type").asText(""));
     }
 
-    public void signUp(String email, String password, String organization) {
-        post("/auth/v1/signup", Map.of("email", email, "password", password, "data", Map.of("organization", organization)));
+    public void signUp(String email, String password, String accountType, String fullName, String organization) {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("account_type", accountType);
+        data.put("full_name", fullName);
+        data.put("organization", organization);
+        JsonNode n = post("/auth/v1/signup", Map.of("email", email, "password", password, "data", data));
+        JsonNode u = n.has("user") ? n.get("user") : n;
+        JsonNode ids = u.get("identities");            // Supabase returns an empty list when the email is already registered
+        if (ids != null && ids.isArray() && ids.size() == 0)
+            throw new IllegalArgumentException("An account with this email already exists. Try logging in instead.");
     }
 
-    public void createStaff(String email, String password) {
-        post("/auth/v1/signup", Map.of("email", email, "password", password, "data", Map.of("account_type", "staff")));
-    }
+    public void createStaff(String email, String password) { signUp(email, password, "staff", "", ""); }
 
     public void recover(String email) { post("/auth/v1/recover", Map.of("email", email)); }
 
