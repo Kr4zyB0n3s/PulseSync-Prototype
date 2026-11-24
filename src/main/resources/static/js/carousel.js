@@ -1,7 +1,6 @@
 (function () {
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-  /* ---- poster slider: auto-slide, centre focus, dots, drag/swipe, pause on hover ---- */
   var sl = document.getElementById("slider");
   if (sl) {
     var track = sl.querySelector(".sl-track"), slides = [].slice.call(track.children), dotsBox = sl.querySelector(".sl-dots");
@@ -31,7 +30,6 @@
     go(0); restart();
   }
 
-  /* ---- blood drives: staggered reveal + arrows ---- */
   var dr = document.getElementById("drives");
   if (dr) {
     var cards = [].slice.call(dr.children);
