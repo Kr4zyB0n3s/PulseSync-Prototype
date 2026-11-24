@@ -21,12 +21,12 @@ public class SupabaseAuth {
     @Value("${supabase.key}") private String key;
 
 
-    public record Account(String email, String type) { }
+    public record Account(String email, String type, String created) { }
 
     public Account login(String email, String password) {
         JsonNode n = post("/auth/v1/token?grant_type=password", Map.of("email", email, "password", password));
         JsonNode u = n.path("user");
-        return new Account(u.path("email").asText(email), u.path("user_metadata").path("account_type").asText(""));
+        return new Account(u.path("email").asText(email), u.path("user_metadata").path("account_type").asText(""), u.path("created_at").asText(""));
     }
 
     public void signUp(String email, String password, String accountType, String fullName, String organization) {

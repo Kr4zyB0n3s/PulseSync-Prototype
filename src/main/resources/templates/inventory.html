@@ -2,12 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Blood Inventory')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
-<div class="page"><h1>Blood Inventory</h1><div class="grid">
- <div class="box" th:each="i : ${items}"><div class="type" th:text="${i.blood_type}"></div>
-  <div class="big"><span th:text="${i.units}"></span> <small>units</small></div>
-  <div class="bloodbar"><i th:style="'width:' + ${i.units gt 40 ? 100 : i.units * 2.5} + '%'"></i></div>
-  <span class="badge" th:if="${i.units lt low}">Low stock</span>
-  <form class="adjust" th:action="@{/app/inventory/adjust}" method="post">
-   <input type="hidden" name="type" th:value="${i.blood_type}">
-   <button class="btn sm" name="delta" value="-1">&minus; 1</button><button class="btn sm" name="delta" value="1">+ 1</button></form></div>
-</div></div><div th:replace="~{fragments :: flash}"></div></body></html>
+<div class="page"><div class="minis">
+ <div class="mini"><b th:text="${total}">0</b><span>Total Available</span></div>
+ <div class="mini"><b th:text="${expiringTotal}">0</b><span>Expiring Soon</span></div></div></div>
+<div th:replace="~{fragments :: flash}"></div></body></html>

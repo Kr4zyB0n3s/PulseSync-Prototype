@@ -1,32 +1,29 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('PulseSync')}"></head>
-<body>
-<div class="topbar"><a href="#about">About</a><a href="#faqs">FAQs</a><a href="#donate">Donate</a><a href="#contact">Contact</a></div>
-<div class="welcome"><a th:replace="~{fragments :: logo(@{/})}"></a>
-  <h1>Welcome to PulseSync</h1><p>Your soul is mine :>></p></div>
+<body class="home">
+<div class="topbar"><a href="#" data-info="about">About</a><a href="#" data-info="faqs">FAQs</a><a href="#" data-info="donate">Donate</a><a href="#" data-info="contact">Contact</a></div>
+<div class="hero"><a th:replace="~{fragments :: logo(@{/})}"></a>
+  <h1>Welcome to PulseSync</h1><p>Together, We Keep Life Flowing</p></div>
 <div class="panel" id="search"><h2>How can we help you?</h2>
-  <a class="btn light" th:href="@{/login}">Login</a>
+  <a class="btn light" th:href="@{/login}" data-blood="up">Admin Login</a>
   <p class="ask">Looking for an available Blood Product?</p>
-  <form class="search" th:action="@{/}" method="get" role="search">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-    <input name="q" th:value="${q}" placeholder="Search blood type" aria-label="Search blood type" autocomplete="off">
-    <button class="btn light">Search</button></form>
-  <div class="results" th:if="${results != null}">
-    <div class="stock" th:each="i : ${results}">
-      <span class="t" th:text="${i.blood_type}"></span>
-      <span class="st" th:classappend="${i.units lt low} ? 'low'" th:text="${i.units == 0 ? 'Out of stock' : (i.units lt low ? 'Low stock' : 'Available')}"></span>
-      <span th:text="${i.units} + ' units'"></span></div>
-    <div class="notice" th:if="${#lists.isEmpty(results)}"><span class="ico bad">!</span><span>No matching blood type. Try A+, O-, AB+ and so on.</span></div></div>
+  <div class="combo" id="combo" th:attr="data-stock=@{/stock},data-img=@{/img/redcross.jpg}">
+    <label class="search" for="bt">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="bt" placeholder="Search blood type" aria-label="Search blood type" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="bl"></label>
+    <div class="dd hidden" id="bl" role="listbox">
+      <button type="button" class="dd-head" data-dd-close><span>Blood Type</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" role="option" class="dd-opt" th:each="t : ${types}" th:text="${t}" th:attr="data-t=${t}"></button>
+      <p class="dd-none hidden">No matching blood type</p></div>
+  </div>
 </div>
-<div class="infogrid">
-<div class="info" id="about"><h2>About PulseSync</h2><p>PulseSync helps blood banks and healthcare facilities track blood inventory, record donations and manage donors in one place, so critical shortages are spotted early.</p></div>
-<div class="info" id="faqs"><h2>FAQs</h2>
-  <details><summary>Who can log in?</summary><p>Only authorized staff of a registered healthcare facility or blood bank. Create an account from the admin login page.</p></details>
-  <details><summary>Can I see which blood types are in stock?</summary><p>Yes. Use the search box above to check a blood type's availability.</p></details>
-  <details><summary>Is donor information public?</summary><p>No. Donor records are only visible to signed-in administrators.</p></details></div>
-<div class="info" id="donate"><h2>Donate</h2><p>Ready to give blood? Contact your nearest Philippine Red Cross chapter or partner hospital to find out when and where the next donation drive is.</p></div>
-<div class="info" id="contact"><h2>Contact</h2><p>To register your facility or ask about PulseSync, reach out to your local chapter administrator.</p></div>
-</div>
-<div class="foot">PulseSync &mdash; Together, We Keep Life Flowing</div>
+
+<template id="t-about"><h2>About PulseSync</h2><p>PulseSync helps blood banks and healthcare facilities track blood inventory, record donations and manage donors in one place, so critical shortages are spotted early.</p></template>
+<template id="t-faqs"><h2>FAQs</h2>
+  <details><summary>Who can log in?</summary><p>Only authorized staff of a registered healthcare facility or blood bank. Create an account from the login page.</p></details>
+  <details><summary>Can I see which blood types are in stock?</summary><p>Yes. Click the search box and pick a blood type to check its availability.</p></details>
+  <details><summary>Is donor information public?</summary><p>No. Donor records are only visible to signed-in users.</p></details></template>
+<template id="t-donate"><h2>Donate</h2><p>Ready to give blood? Contact your nearest Philippine Red Cross chapter or partner hospital to find out when and where the next donation drive is.</p></template>
+<template id="t-contact"><h2>Contact</h2><p>To register your facility or ask about PulseSync, reach out to your local chapter administrator.</p></template>
 <div th:replace="~{fragments :: flash}"></div></body></html>

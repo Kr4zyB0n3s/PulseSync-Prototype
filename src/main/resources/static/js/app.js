@@ -1,4 +1,3 @@
-// ---------- button ripple ----------
 document.addEventListener("click", e => {
   const b = e.target.closest(".btn"); if (!b) return;
   const r = document.createElement("span"), d = Math.max(b.clientWidth, b.clientHeight), k = b.getBoundingClientRect();
@@ -43,9 +42,10 @@ document.querySelectorAll(".xp-head").forEach(b => b.addEventListener("click", (
 const rec = document.getElementById("rec");
 if (rec) {
   const $ = id => document.getElementById(id), num = id => parseFloat($(id).value);
+  const rows = $("rows"), last = () => rows.lastElementChild, lv = (cls) => parseFloat(last().querySelector("." + cls).value);
 
   function reasons() {
-    const r = [], age = num("age"), sex = $("sex").value, sys = num("sys"), dia = num("dia"), pul = num("pul"),
+    const r = [], age = num("age"), sex = $("sex").value, sys = lv("sys"), dia = lv("dia"), pul = lv("pul"),
           tp = num("tp"), wt = num("wt"), hb = num("hb");
     if (age < 16 || age > 65) r.push("Age must be between 16 and 65.");
     if (wt < 50) r.push("Weight is below 50 kg.");
@@ -57,27 +57,56 @@ if (rec) {
     if (!$("con").checked) r.push("A signed consent form is required.");
     return r;
   }
-  const need = ["age", "sex", "sys", "dia", "pul", "tp", "wt", "hb"];
   function evaluate() {
     const v = $("verdict"), t = $("vtext"), ico = v.querySelector(".ico");
     v.className = "verdict"; t.textContent = ""; ico.textContent = "";
-    if (need.some(id => $(id).value === "")) { t.textContent = "Fill in the donor details to see if they are eligible."; return; }
+    const filled = ["age", "sex", "tp", "wt", "hb"].every(id => $(id).value !== "") &&
+      ["sys", "dia", "pul"].every(c => last().querySelector("." + c).value !== "");
+    if (!filled) { t.textContent = "Fill in the donor details to see if they are eligible."; return; }
     const r = reasons();
     if (!r.length) { v.classList.add("ok"); ico.textContent = "\u2713"; t.textContent = "Donor is eligible to donate."; return; }
     v.classList.add("no"); ico.textContent = "!";
     t.textContent = "Donor is not eligible at this time.";
     const ul = document.createElement("ul"); r.forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); }); t.appendChild(ul);
   }
-  rec.addEventListener("input", evaluate); rec.addEventListener("change", evaluate);
-  rec.addEventListener("reset", () => setTimeout(() => { evaluate(); document.querySelectorAll(".xp textarea").forEach(a => a.classList.add("hidden")); document.querySelectorAll(".xp-head").forEach(b => b.setAttribute("aria-expanded", "false")); }));
-  // age from date of birth
-  $("dob").addEventListener("change", () => {
-    const d = new Date($("dob").value); if (isNaN(d)) return;
-    const n = new Date(); let a = n.getFullYear() - d.getFullYear();
-    if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--;
-    if (a >= 0) { $("age").value = a; evaluate(); }
+
+  function bmi() {
+    const h = num("ht") / 100, w = num("wt");
+    $("bmi").value = h > 0 && w > 0 ? (w / (h * h)).toFixed(1) : "";
+  }
+
+  $("addAtt").addEventListener("click", () => {
+    const prev = last(), row = prev.cloneNode(true);
+    prev.querySelectorAll("input,select").forEach(i => i.required = false);
+    row.querySelectorAll("input").forEach(i => { if (!i.classList.contains("atn")) i.value = ""; });
+    row.querySelector(".atn").value = rows.children.length + 1;
+    rows.appendChild(row);
+    row.querySelector(".sys").required = row.querySelector(".dia").required = row.querySelector(".pul").required = true;
+    row.querySelector(".sys").focus(); evaluate();
   });
-  evaluate();
+  rec.addEventListener("submit", () => {
+    [...rows.children].slice(0, -1).forEach(r => r.querySelectorAll("input,select").forEach(i => i.disabled = true));
+    ["dd", "mm", "yy"].forEach(id => $(id).disabled = true); $("bmi").disabled = true;
+  });
+  rec.addEventListener("input", () => { bmi(); evaluate(); }); rec.addEventListener("change", evaluate);
+  rec.addEventListener("reset", () => setTimeout(() => {
+    while (rows.children.length > 1) rows.removeChild(rows.lastElementChild);
+    rows.firstElementChild.querySelectorAll(".sys,.dia,.pul").forEach(i => i.required = true);
+    bmi(); evaluate();
+    document.querySelectorAll(".xp textarea").forEach(a => a.classList.add("hidden"));
+    document.querySelectorAll(".xp-head").forEach(b => b.setAttribute("aria-expanded", "false"));
+  }));
+  // age from the DD / MM / YYYY boxes
+  const dob = () => {
+    const d = +$("dd").value, m = +$("mm").value, y = +$("yy").value;
+    if (!d || !m || $("yy").value.length !== 4) return;
+    const b = new Date(y, m - 1, d); if (b.getMonth() !== m - 1 || b > new Date()) return;
+    const n = new Date(); let a = n.getFullYear() - y;
+    if (n < new Date(n.getFullYear(), m - 1, d)) a--;
+    if (a >= 0) { $("age").value = a; evaluate(); }
+  };
+  ["dd", "mm", "yy"].forEach(id => $(id).addEventListener("input", dob));
+  bmi(); evaluate();
 }
 
 document.addEventListener("click", e => {
@@ -87,23 +116,6 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal-back.srv").forEach(m => m.remove()); });
 const warnBtn = document.querySelector(".modal-back.srv [data-close]"); if (warnBtn) warnBtn.focus();
 
-
-const lf = document.getElementById("lf");
-if (lf) {
-  const T = {admin: "Admin Login", staff: "Staff Login", user: "User Login", guest: "Guest Access"};
-  const sync = () => {
-    let on = lf.querySelector("input[name=as]:checked"); if (!on) { on = lf.querySelector("input[name=as]"); on.checked = true; }
-    const v = on.value, g = v === "guest";
-    document.getElementById("ttl").textContent = T[v];
-    document.getElementById("creds").classList.toggle("hidden", g);
-    document.getElementById("gnote").classList.toggle("hidden", !g);
-    lf.querySelectorAll("#creds input").forEach(i => { i.disabled = g; i.required = !g; });
-    document.getElementById("go").textContent = g ? "Continue as Guest" : "Login";
-    document.getElementById("clr").classList.toggle("hidden", g);
-    document.querySelectorAll("#alt [data-for]").forEach(s => s.classList.toggle("hidden", s.dataset.for !== v));
-  };
-  lf.addEventListener("change", sync); sync();
-}
 
 document.querySelectorAll("input[data-filter]").forEach(inp => inp.addEventListener("input", () => {
   const q = inp.value.trim().toLowerCase();
@@ -136,3 +148,63 @@ if (sf) {
   };
   sf.addEventListener("change", sync); sync();
 }
+
+
+function openPop(inner, cls) {
+  const back = document.createElement("div"); back.className = "bp-back";
+  back.innerHTML = '<div class="bp ' + (cls || "") + '" role="dialog" aria-modal="true"><div class="bp-in"><button type="button" class="bp-x" aria-label="Close">&times;</button></div></div>';
+  const host = back.querySelector(".bp-in"); host.insertAdjacentHTML("beforeend", inner);
+  const close = () => { document.removeEventListener("keydown", onKey); back.classList.add("out"); setTimeout(() => back.remove(), 180); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  back.addEventListener("click", e => { if (e.target === back || e.target.closest(".bp-x")) close(); });
+  document.addEventListener("keydown", onKey); document.body.appendChild(back);
+  back.querySelector(".bp-x").focus(); return host;
+}
+const combo = document.getElementById("combo");
+if (combo) {
+  const input = document.getElementById("bt"), dd = document.getElementById("bl"), none = dd.querySelector(".dd-none"),
+        opts = [...dd.querySelectorAll(".dd-opt")];
+  const open = () => { dd.classList.remove("hidden"); input.setAttribute("aria-expanded", "true"); };
+  const shut = () => { dd.classList.add("hidden"); input.setAttribute("aria-expanded", "false"); };
+  const filter = () => {
+    const q = input.value.trim().toLowerCase(); let shown = 0;
+    opts.forEach(o => { const ok = !q || o.dataset.t.toLowerCase().startsWith(q); o.classList.toggle("hidden", !ok); if (ok) shown++; });
+    none.classList.toggle("hidden", shown > 0);
+  };
+  input.addEventListener("focus", open); input.addEventListener("click", open);
+  input.addEventListener("input", () => { open(); filter(); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); const f = opts.find(o => !o.classList.contains("hidden")); if (f) f.click(); }
+    if (e.key === "Escape") shut();
+  });
+  document.addEventListener("click", e => { if (!combo.contains(e.target)) shut(); });
+  dd.querySelector("[data-dd-close]").addEventListener("click", shut);
+
+  opts.forEach(o => o.addEventListener("click", () => {
+    const type = o.dataset.t; shut(); input.value = type; filter();
+    const host = openPop('<div class="bp-grid"><div class="bp-l"><img src="' + combo.dataset.img + '" alt="Philippine Red Cross building"></div><div class="bp-r"><p class="bp-load">Checking stock&hellip;</p></div></div>', "stock");
+    host.querySelector(".bp-l").insertAdjacentHTML("beforeend", "<b>Philippine Red Cross</b><small>Cagayan de Oro</small>");
+    fetch(combo.dataset.stock + "?type=" + encodeURIComponent(type)).then(r => r.json()).then(d => {
+      const r = host.querySelector(".bp-r");
+      r.innerHTML = '<small>Blood Type</small><h2></h2><div class="bp-u"><span></span> units</div><span class="bp-s"></span>';
+      r.querySelector("h2").textContent = d.type; r.querySelector(".bp-u span").textContent = d.units;
+      const st = r.querySelector(".bp-s"); st.textContent = d.status; if (d.units === 0) st.classList.add("none"); else if (d.low) st.classList.add("low");
+    }).catch(() => { host.querySelector(".bp-r").innerHTML = "<p class=\"bp-load\">Could not load stock. Try again.</p>"; });
+  }));
+  document.querySelectorAll("[data-info]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault(); const t = document.getElementById("t-" + a.dataset.info); if (t) openPop('<div class="bp-text"></div>', "info").querySelector(".bp-text").appendChild(t.content.cloneNode(true));
+  }));
+}
+
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-blood]"); if (!el || !window.PSBlood || e.defaultPrevented) return;
+  if (el.dataset.blood === "up") {
+    e.preventDefault(); PSBlood.go("up", null, () => { location.href = el.href; });
+  } else {
+    const f = el.form; if (!f) return;
+    e.preventDefault(); if (!f.reportValidity()) return;
+    const k = el.getBoundingClientRect();
+    PSBlood.go("burst", { x: k.left + k.width / 2, y: k.top + k.height / 2 }, () => f.submit());
+  }
+});

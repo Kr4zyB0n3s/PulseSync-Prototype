@@ -14,13 +14,14 @@
    <tr th:if="${#lists.isEmpty(latest)}"><td colspan="4">No donations recorded yet.</td></tr></tbody></table></div></section>
  <aside class="sidecard">
   <div class="org"><span class="lf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 16-9 0 12-4 16-9 16z"/><path d="M4 21c2-6 5-9 10-11"/></svg></span>
-   <div><b>Philippine Red Cross - Cagayan de Oro</b><small id="clock"></small></div></div>
+   <div><b>Philippine Red Cross - Cagayan de Oro</b><small>Date Joined <span th:text="${joined}">--/--/----</span></small></div></div>
   <h3>Critical Alerts</h3>
-  <div class="alert" th:each="a : ${alerts}"><span th:text="${a.blood_type} + ' Stock Critical (' + ${a.units} + ' units left)'"></span><span class="ico">!</span></div>
-  <p class="okline" th:if="${#lists.isEmpty(alerts)}">All blood types are above the safe level.</p>
+  <div class="alert" th:each="a : ${alerts}"><span th:text="${a.blood_type} + ' Stock Critical (' + ${a.units} + ' bags left)'"></span><span class="ico">!</span></div>
+  <div class="alert" th:each="e : ${expiring}"><span th:text="${e.units} + ' Units of ' + ${e.blood_type} + ' expiring in 48 hours'"></span></div>
+  <p class="okline" th:if="${#lists.isEmpty(alerts) and #lists.isEmpty(expiring)}">No critical alerts right now.</p>
   <div class="sum"><h3>Today's Summary</h3>
-   <div><span>Donations Today</span><b th:text="${s.donations_today}"></b></div>
-   <div><span>Units Collected</span><b th:text="${s.units_today}"></b></div>
-   <div><span>Total Units in Stock</span><b th:text="${s.total_units}"></b></div></div>
+   <div><span>Donors Screened</span><b th:text="${t.screened}">0</b></div>
+   <div><span>Collections</span><b th:text="${s.donations_today}">0</b></div>
+   <div><span>Deferred</span><b th:text="${t.deferred}">0</b></div></div>
  </aside></div></div>
 <div th:replace="~{fragments :: flash}"></div></body></html>

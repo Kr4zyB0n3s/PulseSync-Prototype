@@ -18,30 +18,36 @@
     <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" required></div>
     <div class="field"><label for="sex">Sex</label><select id="sex" name="sex" required><option value="">&ndash;</option><option>Male</option><option>Female</option></select></div>
     <div class="field"><label for="bt">Blood Type</label><select id="bt" name="bloodType" required><option value="">&ndash;</option><option th:each="t : ${types}" th:text="${t}"></option></select></div></div>
-   <div class="field"><label for="ad">Address</label><textarea id="ad" name="address" rows="2"></textarea></div>
-   <div class="field"><label for="dob">Date of Birth</label><input id="dob" name="dob" type="date" th:max="${today}"></div></div></div>
+   <div class="field"><label for="ad">Address</label><input id="ad" name="address"></div>
+   <div class="field"><label for="dd">Date of Birth</label>
+    <div class="dob"><input id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><input id="mm" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month"><input id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"></div></div></div></div>
 
  <h2>Eligibility Check</h2>
- <div class="vitals">
-  <div><label for="sys">Systolic BP</label><input id="sys" name="systolic" type="number" min="40" max="260" required></div>
-  <div><label for="dia">Diastolic BP</label><input id="dia" name="diastolic" type="number" min="20" max="160" required></div>
-  <div><label for="pul">Pulse Rate</label><input id="pul" name="pulse" type="number" min="20" max="220" required></div>
-  <div><label for="arm">Arm</label><select id="arm" name="arm"><option>Left</option><option>Right</option></select></div>
-  <div><label for="tm">Time</label><input id="tm" name="time" type="time"></div>
-  <div><label for="att">Attempt #</label><input id="att" name="attempt" type="number" min="1" value="1"></div></div>
+ <div class="attwrap">
+  <div class="att"><div class="att-in">
+   <div class="att-h"><span>Systolic BP</span><span>Diastolic BP</span><span>Pulse Rate</span><span>Arm</span><span>Time</span><span>Attempt #</span></div>
+   <div id="rows"><div class="att-r">
+    <input class="sys" name="systolic" type="number" min="40" max="260" required aria-label="Systolic BP">
+    <input class="dia" name="diastolic" type="number" min="20" max="160" required aria-label="Diastolic BP">
+    <input class="pul" name="pulse" type="number" min="20" max="220" required aria-label="Pulse rate">
+    <select name="arm" aria-label="Arm"><option>Left</option><option>Right</option></select>
+    <input name="time" type="time" aria-label="Time">
+    <input class="atn" name="attempt" type="number" value="1" readonly aria-label="Attempt number"></div></div></div></div>
+  <button type="button" class="plus" id="addAtt" aria-label="Add another attempt">+</button></div>
 
- <div class="cols">
+ <div class="cols lower">
   <div>
    <div class="field"><label for="tp">Temperature</label><div class="unit"><input id="tp" name="temperature" type="number" step="0.1" min="30" max="45" required><span>&deg;C</span></div></div>
-   <div class="field"><label for="wt">Weight</label><div class="unit"><input id="wt" name="weight" type="number" step="0.1" min="10" max="300" required><span>kg</span></div></div>
-   <div class="field"><label for="hb">Hemoglobin</label><div class="unit"><input id="hb" name="hemoglobin" type="number" step="1" min="30" max="250" required><span>g/L</span></div></div></div>
+   <div class="field"><div class="hwl"><label for="ht">Height</label><label for="wt">Weight</label><label for="bmi">BMI</label></div>
+    <div class="hwb"><input id="ht" name="height" type="number" step="0.1" min="50" max="260" aria-label="Height in cm" placeholder="cm"><input id="wt" name="weight" type="number" step="0.1" min="10" max="300" required aria-label="Weight in kg" placeholder="kg"><input id="bmi" readonly aria-label="BMI" tabindex="-1"></div></div>
+   <div class="field"><label for="hb">Hemoglobin</label><div class="unit"><input id="hb" name="hemoglobin" type="number" step="1" min="30" max="250" required><span>g/L</span></div></div>
+   <label class="check"><input type="checkbox" id="vid" name="validId"> Valid ID</label>
+   <label class="check"><input type="checkbox" id="con" name="consent"> Consent Form</label></div>
   <div>
    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Medical History (Optional)<span class="pl">+</span></button><textarea name="medicalHistory" class="hidden" aria-label="Medical history"></textarea></div>
    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Recent Travel (Optional)<span class="pl">+</span></button><textarea name="recentTravel" class="hidden" aria-label="Recent travel"></textarea></div>
-   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Current or Recent Medication<span class="pl">+</span></button><textarea name="medication" class="hidden" aria-label="Current or recent medication"></textarea></div></div></div>
-
- <label class="check"><input type="checkbox" id="vid" name="validId"> Valid ID</label>
- <label class="check"><input type="checkbox" id="con" name="consent"> Consent Form</label>
+   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Current or Recent Medication (Optional)<span class="pl">+</span></button><textarea name="medication" class="hidden" aria-label="Current or recent medication"></textarea></div>
+   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Vices (Optional)<span class="pl">+</span></button><textarea name="vices" class="hidden" aria-label="Vices"></textarea></div></div></div>
 
  <div id="verdict" class="verdict" role="status" aria-live="polite"><span class="ico"></span><div id="vtext">Fill in the donor details to see if they are eligible.</div></div>
  <div class="end"><button class="btn">Done</button></div>

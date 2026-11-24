@@ -46,7 +46,7 @@ public class PulseSyncApplication {
         private static String need(String path, boolean get) {
             if (get && (path.equals("/app/dashboard") || path.equals("/app/inventory"))) return "any";
             if (path.equals("/app/staff") || (path.startsWith("/app/donors/") && path.endsWith("/delete"))) return "admin";
-            if (path.equals("/app/profile")) return "member";            // any verified account (not guests)
+            if (path.equals("/app/profile")) return "member";
             return "staff";
         }
 

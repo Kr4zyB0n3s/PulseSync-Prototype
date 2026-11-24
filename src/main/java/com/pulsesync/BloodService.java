@@ -16,6 +16,40 @@ public class BloodService {
     private final JdbcTemplate db;
     public BloodService(JdbcTemplate db) { this.db = db; }
 
+    /** Whole blood is kept for 35 days; anything collected 33-35 days ago is "expiring in 48 hours". */
+    public static final int SHELF_DAYS = 35;
+
+    /** Every eligibility check that is submitted is logged here so the dashboard can show screened / deferred. */
+    @jakarta.annotation.PostConstruct
+    void initScreenings() {
+        try {
+            db.execute("create table if not exists screenings (id bigserial primary key, eligible boolean not null, created_at timestamptz not null default now())");
+        } catch (DataAccessException ignored) { }
+    }
+
+    public void logScreening(boolean eligible) {
+        try { db.update("insert into screenings (eligible) values (?)", eligible); } catch (DataAccessException ignored) { }
+    }
+
+    public Map<String, Object> screeningToday() {
+        try {
+            return db.queryForMap("select count(*) as screened, count(*) filter (where not eligible) as deferred from screenings "
+                    + "where (created_at at time zone 'Asia/Manila')::date = (now() at time zone 'Asia/Manila')::date");
+        } catch (DataAccessException e) { return Map.of("screened", 0L, "deferred", 0L); }
+    }
+
+    public List<Map<String, Object>> expiring() {
+        try {
+            return db.queryForList("select blood_type, sum(units)::int as units from donations "
+                    + "where donated_on + " + SHELF_DAYS + " between current_date and current_date + 2 group by blood_type order by units desc");
+        } catch (DataAccessException e) { return List.of(); }
+    }
+
+    public int stockOf(String type) {
+        List<Integer> r = db.queryForList("select units from blood_inventory where blood_type = ?", Integer.class, type);
+        return r.isEmpty() || r.get(0) == null ? 0 : r.get(0);
+    }
+
     public List<Map<String, Object>> drives(String q) {
         String like = "%" + (q == null ? "" : q.trim()) + "%";
         return db.queryForList("select * from blood_drives where drive_date >= current_date and (title ilike ? or location ilike ?) order by drive_date", like, like);
@@ -86,7 +120,7 @@ public class BloodService {
         } catch (DataAccessException ignored) { }
         return out;
     }
-    /** True once the person has saved their profile. If the table is missing we do not nag. */
+
     public boolean profileDone(String email) {
         try {
             Boolean b = db.queryForObject("select coalesce(bool_or(completed), false) from profiles where lower(email) = lower(?)", Boolean.class, email);

@@ -3,13 +3,15 @@ package com.pulsesync;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataAccessException;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,7 +19,6 @@ import java.util.UUID;
 @Controller
 public class WebController {
     private static final List<String> TYPES = List.of("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-");
-    private static final List<String> SEX = List.of("Male", "Female", "Other");
     private final BloodService blood;
     private final SupabaseAuth auth;
     public WebController(BloodService blood, SupabaseAuth auth) { this.blood = blood; this.auth = auth; }
@@ -41,40 +42,40 @@ public class WebController {
     }
 
     @GetMapping("/")
-    public String home(@RequestParam(required = false) String q, Model m) {
-        m.addAttribute("q", q);
-        m.addAttribute("results", q == null || q.isBlank() ? null : blood.searchType(q));
-        m.addAttribute("low", BloodService.LOW);
+    public String home(Model m) {
+        m.addAttribute("types", TYPES);
         return "home";
+    }
+
+
+    @GetMapping("/stock")
+    @ResponseBody
+    public Map<String, Object> stock(@RequestParam String type) {
+        if (!TYPES.contains(type)) return Map.of("error", "Unknown blood type");
+        int units = blood.stockOf(type);
+        String status = units == 0 ? "Out of stock" : (units < BloodService.LOW ? "Low stock" : "Available");
+        return Map.of("type", type, "units", units, "status", status, "low", units < BloodService.LOW);
     }
 
     @GetMapping("/login") public String loginPage() { return "login"; }
 
+    private static String joined(String iso) {
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("MM/dd/yyyy");
+        try { return OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.of("Asia/Manila")).format(f); }
+        catch (RuntimeException e) { return LocalDate.now().format(f); }
+    }
+
     @PostMapping("/login")
-    public String login(@RequestParam(defaultValue = "admin") String as, @RequestParam(defaultValue = "") String email,
-                        @RequestParam(defaultValue = "") String password, HttpSession s, Model m) {
-        m.addAttribute("tab", as);
-        if (as.equals("guest")) {                       // limited, view-only access
-            s.setAttribute("user", "guest");
-            s.setAttribute("role", "guest");
-            s.setAttribute("name", "Guest");
-            return "redirect:/app/dashboard";
-        }
-        if (!List.of("admin", "staff", "user").contains(as)) { m.addAttribute("error", "Choose Admin, Staff, User or Guest."); return "login"; }
+    public String login(@RequestParam(defaultValue = "") String email, @RequestParam(defaultValue = "") String password,
+                        HttpSession s, Model m) {
         if (email.isBlank() || password.isBlank()) { m.addAttribute("error", "Enter your email and password."); return "login"; }
         try {
             SupabaseAuth.Account acct = auth.login(email.trim(), password);
-            String actual = blood.roleOf(acct.email(), acct.type());
-            if (!actual.equals(as)) {
-                String label = actual.substring(0, 1).toUpperCase() + actual.substring(1);
-                m.addAttribute("error", "This is " + (actual.equals("admin") ? "an " : "a ") + label + " account. Choose the " + label + " tab to log in.");
-                return "login";
-            }
+            String role = blood.roleOf(acct.email(), acct.type());
             s.setAttribute("user", acct.email());
-            s.setAttribute("role", actual);
-            Object fn = blood.profile(acct.email()).get("full_name");
-            s.setAttribute("name", fn == null || fn.toString().isBlank() ? acct.email().split("@")[0] : fn.toString());
-            if (!blood.profileDone(acct.email())) s.setAttribute("promptProfile", true);   // asks "set up your profile now or later?"
+            s.setAttribute("role", role);
+            s.setAttribute("name", acct.email().split("@")[0]);
+            s.setAttribute("joined", joined(acct.created()));
             return "redirect:/app/dashboard";
         } catch (RuntimeException e) { m.addAttribute("error", e.getMessage()); return "login"; }
     }
@@ -98,9 +99,9 @@ public class WebController {
         String org = as.equals("admin") ? organization : "";
         try {
             auth.signUp(email, password, as, fullName, org);
-            try { blood.setRole(email, as); } catch (DataAccessException ignored) { }   // the sign-up data already records the type
+            try { blood.setRole(email, as); } catch (DataAccessException ignored) { }
             blood.seedProfile(email, fullName, org);
-            ra.addFlashAttribute("msg", "Account created. Confirm your email if required, then log in on the " + (as.equals("admin") ? "Admin" : "User") + " tab.");
+            ra.addFlashAttribute("msg", "Account created. Confirm your email if required, then log in.");
             return "redirect:/login";
         } catch (RuntimeException e) { m.addAttribute("error", e.getMessage()); return "signup"; }
     }
@@ -121,12 +122,11 @@ public class WebController {
     @GetMapping("/app/dashboard")
     public String dashboard(Model m, HttpSession s) {
         m.addAttribute("active", "dashboard");
-        if (Boolean.TRUE.equals(s.getAttribute("promptProfile"))) {      // shown once per login
-            m.addAttribute("profilePrompt", true);
-            s.removeAttribute("promptProfile");
-        }
+        m.addAttribute("joined", s.getAttribute("joined"));
         m.addAttribute("alerts", blood.lowStock());
+        m.addAttribute("expiring", blood.expiring());
         m.addAttribute("s", blood.summary());
+        m.addAttribute("t", blood.screeningToday());
         m.addAttribute("latest", blood.donations());
         return "dashboard";
     }
@@ -167,6 +167,7 @@ public class WebController {
                              RedirectAttributes ra) {
         if (!TYPES.contains(bloodType)) { ra.addFlashAttribute("msg", "Choose a valid blood type."); return "redirect:/app/record"; }
         List<String> why = blood.deferralReasons(sex, age, systolic, diastolic, pulse, temperature, weight, hemoglobin, validId, consent);
+        blood.logScreening(why.isEmpty());
         if (!why.isEmpty()) {
             ra.addFlashAttribute("msg", "Donor not eligible: " + String.join("; ", why) + ". Nothing was recorded.");
             return "redirect:/app/record";
@@ -180,15 +181,9 @@ public class WebController {
     @GetMapping("/app/inventory")
     public String inventory(Model m) {
         m.addAttribute("active", "inventory");
-        m.addAttribute("items", blood.inventory());
-        m.addAttribute("low", BloodService.LOW);
+        m.addAttribute("total", blood.summary().get("total_units"));
+        m.addAttribute("expiringTotal", blood.expiring().stream().mapToInt(r -> ((Number) r.get("units")).intValue()).sum());
         return "inventory";
-    }
-
-    @PostMapping("/app/inventory/adjust")
-    public String adjust(@RequestParam String type, @RequestParam int delta) {
-        blood.adjust(type, delta);
-        return "redirect:/app/inventory";
     }
 
     @GetMapping("/app/donors")
@@ -222,7 +217,7 @@ public class WebController {
             return "redirect:/app/donors";
         }
         try {
-            blood.setRole(email, "staff");              // role first, so the account can never exist as an admin by accident
+            blood.setRole(email, "staff");
             auth.createStaff(email, password);
             ra.addFlashAttribute("msg", "Staff account created. They may need to confirm their email, then log in on the Staff tab.");
         } catch (DataAccessException e) {
@@ -232,41 +227,5 @@ public class WebController {
             ra.addFlashAttribute("warn", e.getMessage());
         }
         return "redirect:/app/donors";
-    }
-
-    @GetMapping("/app/profile")
-    public String profile(Model m, HttpSession s) {
-        String email = (String) s.getAttribute("user");
-        m.addAttribute("active", "profile");
-        m.addAttribute("email", email);
-        m.addAttribute("p", blood.profile(email));
-        m.addAttribute("types", TYPES);
-        m.addAttribute("sexes", SEX);
-        return "profile";
-    }
-
-    @PostMapping("/app/profile")
-    public String saveProfile(@RequestParam String fullName, @RequestParam(defaultValue = "") String contact,
-                              @RequestParam(defaultValue = "") String sex,
-                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate birthDate,
-                              @RequestParam(defaultValue = "") String address, @RequestParam(defaultValue = "") String bloodType,
-                              @RequestParam(defaultValue = "") String position, @RequestParam(defaultValue = "") String organization,
-                              HttpSession s, RedirectAttributes ra) {
-        String email = (String) s.getAttribute("user");
-        String err = null;
-        if (fullName.isBlank()) err = "Please enter your full name.";
-        else if (birthDate != null && birthDate.isAfter(LocalDate.now())) err = "Date of birth cannot be in the future.";
-        else if (!bloodType.isEmpty() && !TYPES.contains(bloodType)) err = "Choose a valid blood type.";
-        else if (!sex.isEmpty() && !SEX.contains(sex)) err = "Choose a valid option for sex.";
-        if (err != null) { ra.addFlashAttribute("warn", err); return "redirect:/app/profile"; }
-        try {
-            blood.saveProfile(email, fullName.trim(), contact.trim(), sex, birthDate, address.trim(), bloodType, position.trim(), organization.trim());
-            s.setAttribute("name", fullName.trim());
-            ra.addFlashAttribute("msg", "Profile saved.");
-            return "redirect:/app/dashboard";
-        } catch (DataAccessException e) {
-            ra.addFlashAttribute("warn", "Could not save the profile. Create the profiles table first (see database/schema.sql).");
-            return "redirect:/app/profile";
-        }
     }
 }
