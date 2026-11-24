@@ -2,19 +2,29 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Manage Donors')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
-<div class="pagehead"><h1>Manage Donors</h1><div class="acts"><a class="btn light sm" th:href="@{/app/dashboard}">&larr; Back</a></div></div>
-<div class="sheet">
- <form class="addrow" th:action="@{/app/donors}" method="post">
-  <div class="field"><label for="n">Full name</label><input id="n" name="name" required></div>
-  <div class="field"><label for="t">Blood type</label><select id="t" name="type"><option th:each="t : ${types}" th:text="${t}"></option></select></div>
-  <div class="field"><label for="c">Contact</label><input id="c" name="contact" placeholder="+63"></div>
-  <div class="btns"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn">Add donor</button></div></form>
+<div class="pagehead dmh"><h1>Donor Management</h1></div>
+<div class="sheet dm-sheet">
+ <div class="dm" id="dm" th:attr="data-record=@{/app/donors/}, data-role=${role}">
+  <section class="dm-l"><h2>Donor Directory</h2><p class="sub">Search Files/Filters</p>
+   <div class="dm-f"><label class="srch"><input id="dq" type="search" placeholder="Search Donors" aria-label="Search donors"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></label>
+    <label class="fs"><span>Filter by Status</span><select id="ds" aria-label="Filter by status"><option value="">All</option><option>Eligible</option><option>Waiting</option></select></label></div>
+   <p class="cnt">Donor List <i id="cnt"></i></p>
+   <div class="dl" role="listbox" aria-label="Donor list">
+    <div class="dl-h"><span>Donor ID</span><span>Name</span><span>Type</span><span>Status</span></div>
+    <button type="button" class="dr-row" th:each="d : ${donors}" th:attr="data-id=${d.id}, data-status=${d.status}" role="option">
+     <span th:text="${d.code}">BD-001</span><span th:text="${d.full_name}">Name</span><span th:text="${d.blood_type}">A+</span><span><em th:text="${d.status}">Eligible</em><i th:class="'dot ' + ${d.status}"></i></span></button>
+    <p class="none" id="none" th:hidden="${!#lists.isEmpty(donors)}">No donors found.</p></div>
+   <div class="pg"><button type="button" id="pv" aria-label="Previous page">&#8249;</button><span id="pn"></span><button type="button" id="nx" aria-label="Next page">&#8250;</button></div>
+  </section>
+  <section class="dm-r" id="rec" aria-live="polite"><p class="pick">Select a donor to see their record.</p></section>
+ </div>
 
- <input class="filter" type="search" placeholder="Search donors by name, type or contact" aria-label="Search donors" data-filter="#dt">
- <div class="tw"><table id="dt"><thead><tr><th>Name</th><th>Type</th><th>Contact</th><th>Last donation</th><th></th></tr></thead><tbody>
-  <tr th:each="d : ${donors}"><td th:text="${d.full_name}"></td><td th:text="${d.blood_type}"></td><td th:text="${d.contact}"></td><td th:text="${d.last_donation} ?: '—'"></td>
-   <td><form th:action="@{/app/donors/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this donor? This cannot be undone." style="margin:0"><button class="btn danger sm">Delete</button></form></td></tr>
-  <tr th:if="${#lists.isEmpty(donors)}"><td colspan="5">No donors yet. Add the first one above.</td></tr></tbody></table></div>
+ <details class="addbox"><summary>Add a donor</summary>
+  <form class="addrow" th:action="@{/app/donors}" method="post">
+   <div class="field"><label for="n">Full name</label><input id="n" name="name" required></div>
+   <div class="field"><label for="t">Blood type</label><select id="t" name="type"><option th:each="t : ${types}" th:text="${t}"></option></select></div>
+   <div class="field"><label for="c">Contact</label><input id="c" name="contact" placeholder="+63"></div>
+   <div class="btns"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn">Add donor</button></div></form></details>
 
  <th:block th:if="${role == 'admin'}">
   <h2>Staff accounts</h2>
@@ -25,4 +35,6 @@
    <div class="btns"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn">Create staff account</button></div></form>
   <div class="tw" th:if="${!#lists.isEmpty(staff)}"><table><thead><tr><th>Staff email</th></tr></thead><tbody>
    <tr th:each="u : ${staff}"><td th:text="${u.email}"></td></tr></tbody></table></div></th:block>
-</div><div th:replace="~{fragments :: flash}"></div></body></html>
+</div><div th:replace="~{fragments :: flash}"></div>
+<script th:inline="javascript">window.PS_TYPES = /*[[${types}]]*/ [];</script>
+<script th:src="@{/js/donors.js(v=10)}" defer></script></body></html>

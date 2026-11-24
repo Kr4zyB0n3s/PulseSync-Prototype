@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(t)"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script th:src="@{/js/view.js(v=7)}"></script>
-<script th:src="@{/js/blood.js(v=7)}"></script>
+<script th:src="@{/js/view.js(v=11)}"></script>
+<script th:src="@{/js/blood.js(v=11)}"></script>
 <title th:text="${t}">PulseSync</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&amp;display=swap">
-<link rel="stylesheet" th:href="@{/css/style.css(v=7)}"><script th:src="@{/js/app.js(v=7)}" defer></script></head>
+<link rel="stylesheet" th:href="@{/css/style.css(v=11)}"><script th:src="@{/js/app.js(v=11)}" defer></script><script th:src="@{/js/carousel.js(v=11)}" defer></script></head>
 <body>
 
 <a th:fragment="logo(url)" class="logo" th:href="${url}">[ LOGO ]</a>
@@ -18,7 +18,7 @@
     <a th:href="@{/app/inventory}" th:classappend="${active=='inventory'} ? 'act'">Blood Inventory</a>
     <a th:href="@{/app/donors}" th:classappend="${active=='donors'} ? 'act'">Manage Donors</a>
   </nav>
-  <form th:action="@{/logout}" method="post"><button class="iconbtn" title="Log out" aria-label="Log out">
+  <form th:action="@{/logout}" method="post"><button class="iconbtn" title="Log out" aria-label="Log out" data-blood="burst">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></form></div>
 
 <th:block th:fragment="flash">

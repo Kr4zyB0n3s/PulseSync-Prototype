@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Admin Login')}"></head>
 <body><div class="auth">
- <div class="auth-card"><a class="back" th:href="@{/}">&larr; Back</a><a th:replace="~{fragments :: logo(@{/})}"></a>
+ <div class="auth-card"><a class="back" th:href="@{/}" data-blood="burst">&larr; Back</a><a th:replace="~{fragments :: logo(@{/})}"></a>
   <h1>Welcome to PulseSync</h1><p class="tag">Together, We Keep Life Flowing</p>
   <h2>Admin Login</h2>
   <form th:action="@{/login}" method="post" id="lf">

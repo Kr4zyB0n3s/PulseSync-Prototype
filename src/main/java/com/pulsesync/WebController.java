@@ -44,6 +44,11 @@ public class WebController {
     @GetMapping("/")
     public String home(Model m) {
         m.addAttribute("types", TYPES);
+        m.addAttribute("drives", List.of(
+            Map.of("day", "28", "month", "Nov", "title", "SM CDO Downtown Blood Drive", "date", "Sat, November 28, 2026", "time", "9:00 AM - 4:00 PM", "venue", "Event Centre, 2nd Floor, SM CDO Downtown Premier"),
+            Map.of("day", "30", "month", "Nov", "title", "USTP Cagayan de Oro Bloodletting Drive", "date", "Mon, November 30, 2026", "time", "9:00 AM - 4:00 PM", "venue", "D.R.E.B. Memorial Hall"),
+            Map.of("day", "03", "month", "Dec", "title", "Barangay Carmen Blood Drive", "date", "Thu, December 3, 2026", "time", "8:00 AM - 3:00 PM", "venue", "Carmen Barangay Hall"),
+            Map.of("day", "10", "month", "Dec", "title", "Limketkai Mall Blood Drive", "date", "Thu, December 10, 2026", "time", "10:00 AM - 5:00 PM", "venue", "Limketkai Center Atrium")));
         return "home";
     }
 
@@ -54,7 +59,15 @@ public class WebController {
         if (!TYPES.contains(type)) return Map.of("error", "Unknown blood type");
         int units = blood.stockOf(type);
         String status = units == 0 ? "Out of stock" : (units < BloodService.LOW ? "Low stock" : "Available");
-        return Map.of("type", type, "units", units, "status", status, "low", units < BloodService.LOW);
+        // inventory only stores total units per type, so the component split is an estimate of that total
+        int whole = Math.round(units * 0.43f), packed = Math.round(units * 0.33f), plate = Math.round(units * 0.14f);
+        int plasma = Math.max(0, units - whole - packed - plate);
+        List<Map<String, Object>> parts = List.of(
+                Map.of("name", "Whole Blood", "packs", whole),
+                Map.of("name", "Packed Blood", "packs", packed),
+                Map.of("name", "Platelets", "packs", plate),
+                Map.of("name", "Fresh Frozen Plasma", "packs", plasma));
+        return Map.of("type", type, "units", units, "status", status, "low", units < BloodService.LOW, "parts", parts);
     }
 
     @GetMapping("/login") public String loginPage() { return "login"; }
@@ -178,21 +191,71 @@ public class WebController {
         return "redirect:/app/record";
     }
 
+    private static String compact(long n) {
+        if (n < 1000) return String.valueOf(n);
+        double k = n / 1000.0;
+        return (k >= 100 || Math.abs(k - Math.rint(k)) < 0.05 ? String.valueOf(Math.round(k)) : String.format("%.1f", k)) + " K";
+    }
+
     @GetMapping("/app/inventory")
     public String inventory(Model m) {
         m.addAttribute("active", "inventory");
-        m.addAttribute("total", blood.summary().get("total_units"));
-        m.addAttribute("expiringTotal", blood.expiring().stream().mapToInt(r -> ((Number) r.get("units")).intValue()).sum());
+        Map<String, Object> ov = blood.overview();
+        long total = ((Number) ov.get("total_units")).longValue(), reserved = ((Number) ov.get("reserved")).longValue();
+        int expiring = blood.expiring().stream().mapToInt(r -> ((Number) r.get("units")).intValue()).sum();
+        int avail = total == 0 ? 100 : (int) Math.round((total - reserved) * 100.0 / total);
+        m.addAttribute("ov", ov);
+        m.addAttribute("expiring", expiring);
+        m.addAttribute("donorsK", compact(((Number) ov.get("donors")).longValue()));
+        m.addAttribute("requestsK", compact(((Number) ov.get("requests")).longValue()));
+        m.addAttribute("availPct", avail);
+        m.addAttribute("resPct", 100 - avail);
+        java.util.Map<String, Integer> have = new java.util.HashMap<>();
+        try { for (Map<String, Object> r : blood.inventory()) have.put((String) r.get("blood_type"), ((Number) r.get("units")).intValue()); } catch (DataAccessException ignored) { }
+        List<Map<String, Object>> levels = new java.util.ArrayList<>();
+        for (String t : TYPES) { int u = have.getOrDefault(t, 0); levels.add(Map.of("type", t, "units", u, "pct", Math.min(100, u * 100 / 200))); }
+        m.addAttribute("levels", levels);
+        StringBuilder js = new StringBuilder("[");
+        for (Map<String, Object> r : blood.monthly()) {
+            if (js.length() > 1) js.append(',');
+            js.append("{\"l\":\"").append(r.get("label")).append("\",\"d\":").append(r.get("donated")).append(",\"s\":").append(r.get("dispatched")).append('}');
+        }
+        m.addAttribute("chart", js.append(']').toString());
+        m.addAttribute("types", TYPES);
         return "inventory";
+    }
+
+    @PostMapping("/app/inventory/stock")
+    public String adjustStock(@RequestParam String type, @RequestParam int units, @RequestParam String action, RedirectAttributes ra) {
+        if (!TYPES.contains(type) || units < 1) { ra.addFlashAttribute("warn", "Choose a blood type and at least 1 unit."); return "redirect:/app/inventory"; }
+        if (action.equals("dispatch") && units > blood.stockOf(type)) { ra.addFlashAttribute("warn", "Only " + blood.stockOf(type) + " unit(s) of " + type + " in stock."); return "redirect:/app/inventory"; }
+        try {
+            blood.adjustStock(type, units, action);
+            ra.addFlashAttribute("msg", switch (action) { case "dispatch" -> units + " unit(s) of " + type + " dispatched"; case "reserve" -> units + " unit(s) of " + type + " reserved"; default -> units + " unit(s) of " + type + " released"; });
+        } catch (DataAccessException | IllegalArgumentException e) { ra.addFlashAttribute("warn", "Could not update stock. Run the latest schema.sql first."); }
+        return "redirect:/app/inventory";
     }
 
     @GetMapping("/app/donors")
     public String donors(Model m) {
         m.addAttribute("active", "donors");
-        m.addAttribute("donors", blood.donors());
+        try { m.addAttribute("donors", blood.donorList()); }
+        catch (DataAccessException e) { m.addAttribute("donors", List.of()); m.addAttribute("warn", "Donor columns are missing. Run the latest schema.sql, then restart."); }
         m.addAttribute("types", TYPES);
         m.addAttribute("staff", blood.staff());
         return "donors";
+    }
+
+    @GetMapping("/app/donors/{id}/record")
+    @ResponseBody
+    public Map<String, Object> donorRecord(@PathVariable UUID id) { return blood.donorRecord(id); }
+
+    @PostMapping("/app/donors/{id}/edit")
+    public String editDonor(@PathVariable UUID id, @RequestParam Map<String, String> p, RedirectAttributes ra) {
+        if (p.getOrDefault("name", "").isBlank() || !TYPES.contains(p.get("type"))) { ra.addFlashAttribute("warn", "A name and a valid blood type are required."); return "redirect:/app/donors"; }
+        try { blood.updateDonor(id, p); ra.addFlashAttribute("msg", "Donor record updated"); }
+        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save. Check the dates and numbers you entered."); }
+        return "redirect:/app/donors";
     }
 
     @PostMapping("/app/donors")

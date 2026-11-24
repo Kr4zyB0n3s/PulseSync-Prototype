@@ -2,7 +2,37 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Blood Inventory')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
-<div class="page"><div class="minis">
- <div class="mini"><b th:text="${total}">0</b><span>Total Available</span></div>
- <div class="mini"><b th:text="${expiringTotal}">0</b><span>Expiring Soon</span></div></div></div>
-<div th:replace="~{fragments :: flash}"></div></body></html>
+<div class="page inv">
+
+ <section class="icard ov"><h2>Overview</h2>
+  <div class="tiles">
+   <div class="tile"><small>Total Units</small><b><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.3-7-12.3z"/></svg><span th:text="${#numbers.formatInteger(ov.total_units,1,'COMMA')}">0</span></b></div>
+   <div class="tile"><small>Dispatched</small><b><svg width="22" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4h13v12H1z"/><path d="M14 8h4l4 4v4h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span th:text="${#numbers.formatInteger(ov.dispatched,1,'COMMA')}">0</span></b></div>
+   <div class="tile"><small>Expiring Soon</small><b><svg class="red" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/></svg><span th:text="${expiring}">0</span></b></div>
+   <div class="tile"><small>Low Stock Alert</small><b><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l7 8 4-4 7 8"/><path d="M15 17h6v-6"/></svg><span th:text="${ov.low}">0</span></b></div>
+  </div></section>
+
+ <div class="inv-row">
+  <section class="icard tdr"><div class="tdr-r"><svg width="26" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.5 4 5"/></svg><div><b th:text="${donorsK}">0</b><small>Total Donors</small></div></div>
+   <div class="tdr-r"><svg width="26" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><div><b th:text="${requestsK}">0</b><small>Total Requests</small></div></div></section>
+
+  <section class="icard sd"><h2>Stock Distribution</h2>
+   <div class="sd-in"><div class="donut" th:style="'--p:' + ${availPct}" th:attr="aria-label='Available ' + ${availPct} + ' percent, reserved or quarantined ' + ${resPct} + ' percent'" role="img"></div>
+    <ul class="leg"><li><i class="k1"></i><b th:text="${availPct} + '%'">55%</b><small>Available</small></li><li><i class="k2"></i><b th:text="${resPct} + '%'">45%</b><small>Reserved/<br>Quarantined</small></li></ul></div></section>
+
+  <section class="icard sl"><h2>Stock Levels</h2>
+   <div class="lv" th:each="l : ${levels}"><span th:text="${l.type}">A+</span><div class="bar"><i th:style="'width:' + ${l.pct} + '%'"></i></div><small th:text="${l.units} + ' / 200'">0 / 200</small></div></section>
+ </div>
+
+ <section class="icard dv"><h2>Donations vs Dispatched (Last 6 Months)</h2>
+  <div id="trend" th:attr="data-pts=${chart}"></div></section>
+
+ <section class="icard adj" th:if="${role == 'staff' or role == 'admin'}"><h2>Update Stock</h2>
+  <form class="adj-f" th:action="@{/app/inventory/stock}" method="post">
+   <div class="field"><label for="at">Blood type</label><select id="at" name="type"><option th:each="t : ${types}" th:text="${t}"></option></select></div>
+   <div class="field"><label for="ac">Action</label><select id="ac" name="action"><option value="dispatch">Dispatch (leaves stock)</option><option value="reserve">Reserve / quarantine</option><option value="release">Release reserved</option></select></div>
+   <div class="field"><label for="au">Units</label><input id="au" name="units" type="number" min="1" max="1000" value="1" required></div>
+   <button class="btn">Apply</button></form></section>
+</div>
+<div th:replace="~{fragments :: flash}"></div>
+<script th:src="@{/js/inventory.js(v=10)}" defer></script></body></html>

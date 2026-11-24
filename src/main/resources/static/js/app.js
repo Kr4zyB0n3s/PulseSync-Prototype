@@ -182,14 +182,26 @@ if (combo) {
 
   opts.forEach(o => o.addEventListener("click", () => {
     const type = o.dataset.t; shut(); input.value = type; filter();
-    const host = openPop('<div class="bp-grid"><div class="bp-l"><img src="' + combo.dataset.img + '" alt="Philippine Red Cross building"></div><div class="bp-r"><p class="bp-load">Checking stock&hellip;</p></div></div>', "stock");
-    host.querySelector(".bp-l").insertAdjacentHTML("beforeend", "<b>Philippine Red Cross</b><small>Cagayan de Oro</small>");
+    const PH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+    const ML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>';
+    const host = openPop('<div class="st-grid"><div class="st-l"><img src="' + combo.dataset.img + '" alt="Philippine Red Cross building">' +
+      '<h3>Philippine Red Cross - Cagayan de Oro</h3><span class="st-open">Open 24/7</span>' +
+      '<p class="st-addr">Capitol Compound, Barangay 27, Cagayan de Oro City</p>' +
+      '<p class="st-c">' + PH + '<b>(088) 856-8855 / 0945-793-7888</b></p><p class="st-c">' + ML + '<b>mrbc@redcross.org.ph</b></p></div>' +
+      '<div class="st-r"><p class="bp-load">Checking stock&hellip;</p></div></div>', "stock");
     fetch(combo.dataset.stock + "?type=" + encodeURIComponent(type)).then(r => r.json()).then(d => {
-      const r = host.querySelector(".bp-r");
-      r.innerHTML = '<small>Blood Type</small><h2></h2><div class="bp-u"><span></span> units</div><span class="bp-s"></span>';
-      r.querySelector("h2").textContent = d.type; r.querySelector(".bp-u span").textContent = d.units;
-      const st = r.querySelector(".bp-s"); st.textContent = d.status; if (d.units === 0) st.classList.add("none"); else if (d.low) st.classList.add("low");
-    }).catch(() => { host.querySelector(".bp-r").innerHTML = "<p class=\"bp-load\">Could not load stock. Try again.</p>"; });
+      const r = host.querySelector(".st-r");
+      if (d.error) { r.innerHTML = '<p class="bp-load"></p>'; r.firstChild.textContent = d.error; return; }
+      r.innerHTML = '<div class="st-badge"><span class="st-t"></span><div class="st-n"><b><i></i> Packs</b><small>' + (d.units === 0 ? "Out of stock" : d.low ? "Low stock" : "Available") + '</small></div></div>' +
+        '<div class="st-list"></div><p class="st-up">Updated just now</p>' +
+        '<a class="btn light st-go" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Philippine+Red+Cross+Cagayan+de+Oro+Capitol+Compound">Get Directions</a>';
+      r.querySelector(".st-t").textContent = d.type; r.querySelector(".st-n i").textContent = d.units;
+      const list = r.querySelector(".st-list");
+      (d.parts || []).forEach((p, k) => {
+        const row = document.createElement("div"); row.style.animationDelay = (k * 80 + 120) + "ms";
+        row.innerHTML = "<span></span><b></b>"; row.firstChild.textContent = p.name; row.lastChild.textContent = p.packs + " packs"; list.appendChild(row);
+      });
+    }).catch(() => { host.querySelector(".st-r").innerHTML = "<p class=\"bp-load\">Could not load stock. Try again.</p>"; });
   }));
   document.querySelectorAll("[data-info]").forEach(a => a.addEventListener("click", e => {
     e.preventDefault(); const t = document.getElementById("t-" + a.dataset.info); if (t) openPop('<div class="bp-text"></div>', "info").querySelector(".bp-text").appendChild(t.content.cloneNode(true));
@@ -199,12 +211,13 @@ if (combo) {
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-blood]"); if (!el || !window.PSBlood || e.defaultPrevented) return;
-  if (el.dataset.blood === "up") {
-    e.preventDefault(); PSBlood.go("up", null, () => { location.href = el.href; });
-  } else {
+  const k = el.getBoundingClientRect(), from = { x: k.left + k.width / 2, y: k.top + k.height / 2 };
+  if (el.tagName === "A") {                                   // links: "up" = pool rises from the bottom, "burst" = blood wells out of the link itself
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button || el.target === "_blank") return;
+    e.preventDefault(); PSBlood.go(el.dataset.blood === "burst" ? "burst" : "up", from, () => { location.href = el.href; });
+  } else {                                                    // buttons inside a form (Login, Sign Up, Log out)
     const f = el.form; if (!f) return;
     e.preventDefault(); if (!f.reportValidity()) return;
-    const k = el.getBoundingClientRect();
-    PSBlood.go("burst", { x: k.left + k.width / 2, y: k.top + k.height / 2 }, () => f.submit());
+    PSBlood.go("burst", from, () => f.submit());
   }
 });

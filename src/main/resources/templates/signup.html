@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Sign Up')}"></head>
 <body><div class="signup"><div class="card">
- <div class="head"><a class="back" th:href="@{/login}">&larr; Back</a><h1>Sign Up</h1><span></span></div>
+ <div class="head"><a class="back" th:href="@{/login}" data-blood="burst">&larr; Back</a><h1>Sign Up</h1><span></span></div>
  <form th:action="@{/signup}" method="post" id="sf">
   <div class="fields">
   <div class="seg" role="radiogroup" aria-label="Create account as">
@@ -39,5 +39,5 @@
   <div class="agree">
   <label class="check"><input type="checkbox" required><span data-for="admin">I represent an authorized healthcare facility and agree to PulseSync's Terms and Conditions and <b>Privacy Policy</b>. In compliance with the <b>Philippine Data Privacy Act</b>.</span><span data-for="user" class="hidden">I agree to PulseSync's Terms and Conditions and <b>Privacy Policy</b>. In compliance with the <b>Philippine Data Privacy Act</b>.</span></label>
   <div th:replace="~{fragments :: notice(${error})}"></div>
-  <div class="actions"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn go">Sign Up</button></div></div></form></div></div>
+  <div class="actions"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn go" data-blood="burst">Sign Up</button></div></div></form></div></div>
 <div th:replace="~{fragments :: flash}"></div></body></html>

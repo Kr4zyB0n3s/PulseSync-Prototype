@@ -17,6 +17,33 @@
       <button type="button" role="option" class="dd-opt" th:each="t : ${types}" th:text="${t}" th:attr="data-t=${t}"></button>
       <p class="dd-none hidden">No matching blood type</p></div>
   </div>
+
+  <div class="slider" id="slider" aria-roledescription="carousel" aria-label="Awareness posters">
+    <div class="sl-track">
+      <article class="sl-slide s1"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.3 5c1.9 0 3.4 1 4.2 2.4h3C14.3 6 15.8 5 17.7 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></div><h3>Let&rsquo;s do it together</h3><p>Donate blood. Give hope.</p></article>
+      <article class="sl-slide s2"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 2C9 7 5 10.6 5 15a7 7 0 0 0 14 0c0-4.4-4-8-7-13z"/></svg></div><h3>Save a life</h3><p>One donation can help up to three people.</p></article>
+      <article class="sl-slide s3"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></div><h3>Blood Donation Center</h3><p>Open to walk-ins every day.</p></article>
+      <article class="sl-slide s4"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.3 5c1.9 0 3.4 1 4.2 2.4h3C14.3 6 15.8 5 17.7 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></div><h3>Be a hero today</h3><p>Together, we keep life flowing.</p></article>
+    </div>
+    <div class="sl-dots" role="tablist"></div>
+  </div>
+
+  <h2 class="drives-h">Upcoming Blood Drives</h2>
+  <div class="drives-wrap">
+    <button type="button" class="dr-arrow" data-dir="-1" aria-label="Previous blood drives">&#8249;</button>
+    <div class="drives" id="drives">
+      <article class="drive" th:each="d : ${drives}">
+        <div class="cal"><small th:text="${d.day}">28</small><b th:text="${d.month}">Nov</b></div>
+        <div class="dr-body">
+          <h4 th:text="${d.title}">Drive</h4>
+          <p><b>Date:</b> <span th:text="${d.date}"></span></p>
+          <p><b>Time:</b> <span th:text="${d.time}"></span></p>
+          <p class="venue"><b>Venue:</b> <span th:text="${d.venue}"></span></p>
+        </div>
+      </article>
+    </div>
+    <button type="button" class="dr-arrow" data-dir="1" aria-label="Next blood drives">&#8250;</button>
+  </div>
 </div>
 
 <template id="t-about"><h2>About PulseSync</h2><p>PulseSync helps blood banks and healthcare facilities track blood inventory, record donations and manage donors in one place, so critical shortages are spotted early.</p></template>

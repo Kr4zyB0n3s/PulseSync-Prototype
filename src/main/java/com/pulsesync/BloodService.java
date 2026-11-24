@@ -154,4 +154,67 @@ public class BloodService {
     public void adjust(String type, int delta) { db.update("update blood_inventory set units = greatest(units + ?, 0) where blood_type = ?", delta, type); }
     public void addDonor(String name, String type, String contact) { db.update("insert into donors (full_name, blood_type, contact) values (?,?,?)", name, type, contact); }
     public void deleteDonor(UUID id) { db.update("delete from donors where id = ?", id); }
+
+    // ---------- Blood Inventory page ----------
+    private long count(String sql) {
+        try { Long v = db.queryForObject(sql, Long.class); return v == null ? 0 : v; } catch (DataAccessException e) { return 0; }
+    }
+
+    public Map<String, Object> overview() {
+        Map<String, Object> o = new java.util.HashMap<>();
+        o.put("total_units", count("select coalesce(sum(units),0) from blood_inventory"));
+        o.put("reserved", count("select coalesce(sum(least(reserved, units)),0) from blood_inventory"));
+        o.put("dispatched", count("select coalesce(sum(units),0) from dispatches"));
+        o.put("requests", count("select count(*) from dispatches"));
+        o.put("donors", count("select count(*) from donors"));
+        o.put("low", count("select count(*) from blood_inventory where units < " + LOW));
+        return o;
+    }
+
+    public List<Map<String, Object>> monthly() {
+        try {
+            return db.queryForList("select to_char(m,'Mon') as label, "
+                    + "coalesce((select sum(units) from donations where date_trunc('month',donated_on) = m),0)::int as donated, "
+                    + "coalesce((select sum(units) from dispatches where date_trunc('month',created_at) = m),0)::int as dispatched "
+                    + "from generate_series(date_trunc('month',current_date) - interval '5 months', date_trunc('month',current_date), interval '1 month') m order by m");
+        } catch (DataAccessException e) { return List.of(); }
+    }
+
+    /** action: dispatch (units leave stock), reserve (hold units back), release (put reserved units back). */
+    @Transactional
+    public void adjustStock(String type, int units, String action) {
+        switch (action) {
+            case "dispatch" -> {
+                db.update("update blood_inventory set units = greatest(units - ?, 0), reserved = least(reserved, greatest(units - ?, 0)) where blood_type = ?", units, units, type);
+                db.update("insert into dispatches (blood_type, units) values (?, ?)", type, units);
+            }
+            case "reserve" -> db.update("update blood_inventory set reserved = least(reserved + ?, units) where blood_type = ?", units, type);
+            case "release" -> db.update("update blood_inventory set reserved = greatest(reserved - ?, 0) where blood_type = ?", units, type);
+            default -> throw new IllegalArgumentException("Unknown action");
+        }
+    }
+
+    // ---------- Donor Management page ----------
+    private static final String STATUS = "case when last_donation is not null and last_donation > current_date - 56 then 'Waiting' else 'Eligible' end";
+
+    public List<Map<String, Object>> donorList() {
+        return db.queryForList("select id, 'BD-' || lpad(seq::text, 3, '0') as code, full_name, blood_type, " + STATUS + " as status from donors order by seq");
+    }
+
+    public Map<String, Object> donorRecord(UUID id) {
+        List<Map<String, Object>> r = db.queryForList("select d.*, 'BD-' || lpad(seq::text, 3, '0') as code, " + STATUS + " as status, "
+                + "case when birth_date is null then null else date_part('year', age(birth_date))::int end as age from donors d where id = ?", id);
+        return r.isEmpty() ? Map.of() : r.get(0);
+    }
+
+    public void updateDonor(UUID id, Map<String, String> p) {
+        db.update("update donors set full_name = ?, blood_type = ?, contact = ?, birth_date = cast(? as date), sex = ?, address = ?, valid_id = ?, consent = ?, "
+                        + "blood_pressure = ?, pulse = cast(? as int), bmi = cast(? as numeric), hemoglobin = cast(? as numeric), "
+                        + "medical_history = ?, recent_travel = ?, medication = ?, vices = ? where id = ?",
+                p.get("name"), p.get("type"), blank(p.get("contact")), blank(p.get("birth_date")), blank(p.get("sex")), blank(p.get("address")),
+                p.containsKey("valid_id"), p.containsKey("consent"), blank(p.get("blood_pressure")), blank(p.get("pulse")),
+                blank(p.get("bmi")), blank(p.get("hemoglobin")), blank(p.get("medical_history")), blank(p.get("recent_travel")),
+                blank(p.get("medication")), blank(p.get("vices")), id);
+    }
+    private static String blank(String v) { return v == null || v.isBlank() ? null : v.trim(); }
 }
