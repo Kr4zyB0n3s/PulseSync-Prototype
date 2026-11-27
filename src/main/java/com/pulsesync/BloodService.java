@@ -16,10 +16,8 @@ public class BloodService {
     private final JdbcTemplate db;
     public BloodService(JdbcTemplate db) { this.db = db; }
 
-    /** Whole blood is kept for 35 days; anything collected 33-35 days ago is "expiring in 48 hours". */
     public static final int SHELF_DAYS = 35;
 
-    /** Every eligibility check that is submitted is logged here so the dashboard can show screened / deferred. */
     @jakarta.annotation.PostConstruct
     void initScreenings() {
         try {
@@ -68,10 +66,15 @@ public class BloodService {
                    (select count(*) from donors) as donors,
                    (select count(*) from donations) as donations_total""");
     }
-    public List<Map<String, Object>> donors() { return db.queryForList("select * from donors order by full_name"); }
-    public List<Map<String, Object>> donations() {
-        return db.queryForList("select d.donated_on, d.blood_type, d.units, o.full_name, upper(left(d.donor_id::text, 8)) as donor_code from donations d left join donors o on o.id = d.donor_id order by d.created_at desc limit 15");
+
+    public List<Map<String, Object>> donors() {
+        return db.queryForList("select * from donors order by last_name, first_name");
     }
+
+    public List<Map<String, Object>> donations() {
+        return db.queryForList("select d.donated_on, d.blood_type, d.units, concat_ws(' ', o.first_name, o.last_name) as full_name, upper(left(d.donors_id::text, 8)) as donor_code from donations d left join donors o on o.donors_id = d.donors_id order by d.created_at desc limit 15");
+    }
+
 
     @Transactional
     public void record(UUID donorId, int units, LocalDate date) {
@@ -155,7 +158,6 @@ public class BloodService {
     public void addDonor(String name, String type, String contact) { db.update("insert into donors (full_name, blood_type, contact) values (?,?,?)", name, type, contact); }
     public void deleteDonor(UUID id) { db.update("delete from donors where id = ?", id); }
 
-    // ---------- Blood Inventory page ----------
     private long count(String sql) {
         try { Long v = db.queryForObject(sql, Long.class); return v == null ? 0 : v; } catch (DataAccessException e) { return 0; }
     }
@@ -180,7 +182,6 @@ public class BloodService {
         } catch (DataAccessException e) { return List.of(); }
     }
 
-    /** action: dispatch (units leave stock), reserve (hold units back), release (put reserved units back). */
     @Transactional
     public void adjustStock(String type, int units, String action) {
         switch (action) {
@@ -194,7 +195,6 @@ public class BloodService {
         }
     }
 
-    // ---------- Donor Management page ----------
     private static final String STATUS = "case when last_donation is not null and last_donation > current_date - 56 then 'Waiting' else 'Eligible' end";
 
     public List<Map<String, Object>> donorList() {
