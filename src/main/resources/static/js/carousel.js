@@ -19,11 +19,34 @@
     function restart() { clearInterval(timer); if (!reduce) timer = setInterval(function () { go(i + 1); }, 3500); }
     sl.addEventListener("mouseenter", function () { clearInterval(timer); });
     sl.addEventListener("mouseleave", restart);
+    sl.addEventListener("focus", function () { clearInterval(timer); });
+    sl.addEventListener("blur", restart);
     sl.addEventListener("pointerdown", function (e) { startX = e.clientX; dx = 0; sl.classList.add("drag"); });
     window.addEventListener("pointermove", function (e) { if (startX !== null) dx = e.clientX - startX; });
     window.addEventListener("pointerup", function () {
       if (startX === null) return; sl.classList.remove("drag");
       if (Math.abs(dx) > 40) { go(i + (dx < 0 ? 1 : -1)); restart(); } startX = null;
+    });
+    // Trackpad / mouse-wheel swipe: a horizontal two-finger swipe moves one slide per gesture.
+    var wheelLock = false;
+    sl.addEventListener("wheel", function (e) {
+      var horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.shiftKey && e.deltaY);
+      if (!horiz) return;                                   // plain vertical scroll still scrolls the page
+      e.preventDefault();
+      var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (wheelLock || Math.abs(d) < 8) return;
+      wheelLock = true; go(i + (d > 0 ? 1 : -1)); restart();
+      setTimeout(function () { wheelLock = false; }, 650);  // swallow the momentum tail of the same swipe
+    }, { passive: false });
+    // Keyboard: Left / Right arrow keys (ignored while typing or when a dialog is open).
+    sl.tabIndex = 0;
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      var t = e.target, tag = t && t.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+      if (document.querySelector(".bp-back, .modal-back")) return;
+      e.preventDefault(); go(i + (e.key === "ArrowRight" ? 1 : -1)); restart();
     });
     window.addEventListener("resize", function () { go(i); });
     window.addEventListener("load", function () { go(i); });

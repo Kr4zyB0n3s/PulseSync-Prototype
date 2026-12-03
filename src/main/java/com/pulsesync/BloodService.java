@@ -25,6 +25,29 @@ public class BloodService {
         } catch (DataAccessException ignored) { }
     }
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(BloodService.class);
+
+    @jakarta.annotation.PostConstruct
+    void initExtras() {
+        try {
+            db.execute("alter table donors add column if not exists height numeric");
+            db.execute("alter table donors add column if not exists weight numeric");
+            db.execute("alter table donors add column if not exists temperature numeric");
+            db.execute("alter table donors add column if not exists age_recorded int");
+        } catch (DataAccessException e) { LOG.warn("Could not add the extra donor columns: {}", e.getMessage()); }
+        try {
+            boolean fresh = db.queryForObject("select to_regclass('public.banners') is null", Boolean.class);
+            db.execute("create table if not exists banners (id bigserial primary key, title text not null, subtitle text not null default '', "
+                    + "theme text not null default 's1', icon text not null default 'heart', image_url text, sort_order int not null default 0, "
+                    + "active boolean not null default true, created_at timestamptz not null default now())");
+            if (fresh) {                                    // first run only: start with the four posters that used to be hard-coded
+                int n = 0;
+                for (Map<String, Object> b : DEFAULT_BANNERS)
+                    db.update("insert into banners (title, subtitle, theme, icon, sort_order) values (?,?,?,?,?)", b.get("title"), b.get("subtitle"), b.get("theme"), b.get("icon"), ++n);
+            }
+        } catch (DataAccessException e) { LOG.warn("Could not prepare the banners table: {}", e.getMessage()); }
+    }
+
     public void logScreening(boolean eligible) {
         try { db.update("insert into screenings (eligible) values (?)", eligible); } catch (DataAccessException ignored) { }
     }
@@ -77,11 +100,11 @@ public class BloodService {
 
 
     @Transactional
-    public void record(UUID donorId, int units, LocalDate date) {
-        String type = db.queryForObject("select blood_type from donors where id = ?", String.class, donorId);
-        db.update("insert into donations (donor_id, blood_type, units, donated_on) values (?,?,?,?)", donorId, type, units, date);
+    public void record(String donorId, int units, LocalDate date) {
+        String type = db.queryForObject("select blood_type from donors where donors_id = ?", String.class, donorId);
+        db.update("insert into donations (donors_id, blood_type, units, donated_on) values (?,?,?,?)", donorId, type, units, date);
         db.update("update blood_inventory set units = units + ? where blood_type = ?", units, type);
-        db.update("update donors set last_donation = ? where id = ?", date, donorId);
+        db.update("update donors set last_donation = ? where donors_id = ?", date, donorId);
     }
 
     public List<String> deferralReasons(String sex, int age, int sys, int dia, int pulse, double temp, double weight, double hb, boolean validId, boolean consent) {
@@ -98,12 +121,30 @@ public class BloodService {
         return r;
     }
 
+    private static String nz(String v) { return v == null ? "" : v.trim(); }
+
+    /** Next donor id in the BD-001 style, one above the highest already used. */
+    private String nextDonorId() {
+        Integer n = db.queryForObject("select coalesce(max(cast(substring(donors_id from '^BD-(\\d+)$') as int)), 0) from donors", Integer.class);
+        return "BD-" + String.format("%03d", (n == null ? 0 : n) + 1);
+    }
+    private String nextMedicalHistoryId() {
+        Integer n = db.queryForObject("select coalesce(max(cast(substring(medical_history_id from '^MH-(\\d+)$') as int)), 0) from medical_history", Integer.class);
+        return "MH-" + String.format("%03d", (n == null ? 0 : n) + 1);
+    }
+
     @Transactional
-    public UUID findOrCreateDonor(String name, String type, String contact) {
-        List<UUID> found = db.query("select id from donors where lower(full_name) = lower(?) and blood_type = ? and coalesce(contact,'') = ? limit 1",
-                (rs, i) -> rs.getObject(1, UUID.class), name, type, contact);
+    public String findOrCreateDonor(String first, String middle, String last, String type, String contact, String sex, String dob, String address) {
+        List<String> found = db.queryForList("select donors_id from donors where lower(first_name) = lower(?) and lower(coalesce(middle_name,'')) = lower(?) "
+                + "and lower(last_name) = lower(?) and blood_type = ? and coalesce(contact,'') = ? limit 1",
+                String.class, first.trim(), nz(middle), last.trim(), type, nz(contact));
         if (!found.isEmpty()) return found.get(0);
-        return db.queryForObject("insert into donors (full_name, blood_type, contact) values (?,?,?) returning id", UUID.class, name, type, contact);
+        String sx = blank(sex), d = dateOrNull(dob), ad = blank(address);
+        if (sx == null || d == null || ad == null) return null;
+        String id = nextDonorId();
+        db.update("insert into donors (donors_id, first_name, middle_name, last_name, blood_type, contact, sex, dob, address, created_at) "
+                + "values (?,?,?,?,?,?,?,cast(? as date),?, now())", id, first.trim(), nz(middle), last.trim(), type, nz(contact), sx, d, ad);
+        return id;
     }
 
     public String roleOf(String email, String accountType) {
@@ -155,8 +196,13 @@ public class BloodService {
         catch (DataAccessException e) { return List.of(); }
     }
     public void adjust(String type, int delta) { db.update("update blood_inventory set units = greatest(units + ?, 0) where blood_type = ?", delta, type); }
-    public void addDonor(String name, String type, String contact) { db.update("insert into donors (full_name, blood_type, contact) values (?,?,?)", name, type, contact); }
-    public void deleteDonor(UUID id) { db.update("delete from donors where id = ?", id); }
+    @Transactional
+    public void deleteDonor(String id) {
+        db.update("delete from medical_history where donor_id = ?", id);
+        db.update("delete from donor_screening where donor_id = ?", id);
+        db.update("delete from donations where donors_id = ?", id);
+        db.update("delete from donors where donors_id = ?", id);
+    }
 
     private long count(String sql) {
         try { Long v = db.queryForObject(sql, Long.class); return v == null ? 0 : v; } catch (DataAccessException e) { return 0; }
@@ -197,24 +243,134 @@ public class BloodService {
 
     private static final String STATUS = "case when last_donation is not null and last_donation > current_date - 56 then 'Waiting' else 'Eligible' end";
 
+    private static final String FULL_NAME = "concat_ws(' ', first_name, nullif(middle_name,''), last_name)";
+
     public List<Map<String, Object>> donorList() {
-        return db.queryForList("select id, 'BD-' || lpad(seq::text, 3, '0') as code, full_name, blood_type, " + STATUS + " as status from donors order by seq");
+        return db.queryForList("select donors_id as id, donors_id as code, " + FULL_NAME + " as full_name, coalesce(blood_type,'') as blood_type, "
+                + STATUS + " as status from donors order by created_at, donors_id");
     }
 
-    public Map<String, Object> donorRecord(UUID id) {
-        List<Map<String, Object>> r = db.queryForList("select d.*, 'BD-' || lpad(seq::text, 3, '0') as code, " + STATUS + " as status, "
-                + "case when birth_date is null then null else date_part('year', age(birth_date))::int end as age from donors d where id = ?", id);
-        return r.isEmpty() ? Map.of() : r.get(0);
+    public Map<String, Object> donorRecord(String id) {
+        List<Map<String, Object>> r = db.queryForList("select d.*, d.donors_id as id, d.donors_id as code, " + FULL_NAME + " as full_name, d.dob as birth_date, "
+                + STATUS + " as status, case when d.dob is null then null else date_part('year', age(d.dob))::int end as age from donors d where d.donors_id = ?", id);
+        if (r.isEmpty()) return Map.of();
+        Map<String, Object> out = new java.util.HashMap<>(r.get(0));
+        Object ld = out.get("last_donation");
+        if (ld instanceof java.sql.Date sd) out.put("next_eligible", sd.toLocalDate().plusDays(56).toString());
+        else if (ld instanceof LocalDate d) out.put("next_eligible", d.plusDays(56).toString());
+        if (out.get("height") instanceof Number h && out.get("weight") instanceof Number w && h.doubleValue() > 0) {
+            double m = h.doubleValue() / 100;
+            out.put("bmi", String.format(java.util.Locale.ROOT, "%.1f", w.doubleValue() / (m * m)));
+        }
+        try {   // newest row of the medical_history table
+            List<Map<String, Object>> mh = db.queryForList("select history_details as medical_history, recent_travel, medications as medication from medical_history "
+                    + "where donor_id = ? order by recorded_date desc, medical_history_id desc limit 1", id);
+            if (!mh.isEmpty()) out.putAll(mh.get(0));
+        } catch (DataAccessException e) { LOG.warn("Could not read medical history for {}: {}", id, e.getMessage()); }
+        out.putAll(donationStats(id));
+        return out;
     }
 
-    public void updateDonor(UUID id, Map<String, String> p) {
-        db.update("update donors set full_name = ?, blood_type = ?, contact = ?, birth_date = cast(? as date), sex = ?, address = ?, valid_id = ?, consent = ?, "
-                        + "blood_pressure = ?, pulse = cast(? as int), bmi = cast(? as numeric), hemoglobin = cast(? as numeric), "
-                        + "medical_history = ?, recent_travel = ?, medication = ?, vices = ? where id = ?",
-                p.get("name"), p.get("type"), blank(p.get("contact")), blank(p.get("birth_date")), blank(p.get("sex")), blank(p.get("address")),
-                p.containsKey("valid_id"), p.containsKey("consent"), blank(p.get("blood_pressure")), blank(p.get("pulse")),
-                blank(p.get("bmi")), blank(p.get("hemoglobin")), blank(p.get("medical_history")), blank(p.get("recent_travel")),
-                blank(p.get("medication")), blank(p.get("vices")), id);
+    public void updateDonor(String id, Map<String, String> p) {
+        db.update("update donors set first_name = ?, middle_name = ?, last_name = ?, blood_type = ?, contact = ?, "
+                        + "dob = coalesce(cast(? as date), dob), sex = coalesce(?, sex), address = coalesce(?, address), "
+                        + "height = cast(? as numeric), weight = cast(? as numeric), temperature = cast(? as numeric) where donors_id = ?",
+                nz(p.get("firstName")), nz(p.get("middleName")), nz(p.get("lastName")), p.get("type"), nz(p.get("contact")),
+                dateOrNull(p.get("birth_date")), blank(p.get("sex")), blank(p.get("address")),
+                numOrNull(p.get("height")), numOrNull(p.get("weight")), numOrNull(p.get("temperature")), id);
     }
+
+    public String personnelIdByEmail(String email) {
+        if (email == null) return null;
+        try {
+            List<String> r = db.queryForList("select personnel_id from personnel where lower(personnel_email) = lower(?) limit 1", String.class, email);
+            return r.isEmpty() ? null : r.get(0);
+        } catch (DataAccessException e) { return null; }
+    }
+
+    @Transactional
+    public boolean saveMedicalHistory(String donorId, String email, String details, String travel, String meds, boolean clearBlanks) {
+        String d = blank(details), t = blank(travel), m = blank(meds);
+        List<String> ex = db.queryForList("select medical_history_id from medical_history where donor_id = ? order by recorded_date desc, medical_history_id desc limit 1", String.class, donorId);
+        if (!ex.isEmpty()) {
+            if (clearBlanks)
+                db.update("update medical_history set history_details = ?, recent_travel = ?, medications = ?, recorded_date = current_date where medical_history_id = ?",
+                        d == null ? "None reported" : d, t, m, ex.get(0));
+            else if (d != null || t != null || m != null)
+                db.update("update medical_history set history_details = coalesce(?, history_details), recent_travel = coalesce(?, recent_travel), "
+                        + "medications = coalesce(?, medications), recorded_date = current_date where medical_history_id = ?", d, t, m, ex.get(0));
+            return true;
+        }
+        if (d == null && t == null && m == null) return true;
+        String who = personnelIdByEmail(email);
+        if (who == null) return false;
+        db.update("insert into medical_history (medical_history_id, donor_id, recorded_by, history_details, recent_travel, medications, recorded_date) values (?,?,?,?,?,?,current_date)",
+                nextMedicalHistoryId(), donorId, who, d == null ? "None reported" : d, t, m);
+        return true;
+    }
+
+    public static final List<Map<String, Object>> DEFAULT_BANNERS = List.of(
+            Map.of("title", "Let\u2019s do it together", "subtitle", "Donate blood. Give hope.", "theme", "s1", "icon", "heart", "image_url", "", "active", true),
+            Map.of("title", "Save a life", "subtitle", "One donation can help up to three people.", "theme", "s2", "icon", "drop", "image_url", "", "active", true),
+            Map.of("title", "Blood Donation Center", "subtitle", "Open to walk-ins every day.", "theme", "s3", "icon", "cross", "image_url", "", "active", true),
+            Map.of("title", "Be a hero today", "subtitle", "Together, we keep life flowing.", "theme", "s4", "icon", "heart", "image_url", "", "active", true));
+
+    public List<Map<String, Object>> banners() {
+        try { return db.queryForList("select * from banners order by sort_order, id"); }
+        catch (DataAccessException e) { return List.of(); }
+    }
+    public List<Map<String, Object>> activeBanners() {
+        try { return db.queryForList("select * from banners where active order by sort_order, id"); }
+        catch (DataAccessException e) { return DEFAULT_BANNERS; }
+    }
+    public void addBanner(String title, String subtitle, String theme, String icon, String imageUrl, boolean active) {
+        db.update("insert into banners (title, subtitle, theme, icon, image_url, active, sort_order) values (?,?,?,?,?,?, (select coalesce(max(sort_order),0)+1 from banners))",
+                title, subtitle, theme, icon, imageUrl, active);
+    }
+    public void updateBanner(long id, String title, String subtitle, String theme, String icon, String imageUrl, boolean active) {
+        db.update("update banners set title = ?, subtitle = ?, theme = ?, icon = ?, image_url = ?, active = ? where id = ?", title, subtitle, theme, icon, imageUrl, active, id);
+    }
+    public void deleteBanner(long id) { db.update("delete from banners where id = ?", id); }
+    public void toggleBanner(long id) { db.update("update banners set active = not active where id = ?", id); }
+    @Transactional
+    public void moveBanner(long id, int dir) {
+        List<Long> ids = db.queryForList("select id from banners order by sort_order, id", Long.class);
+        int i = ids.indexOf(id), j = i + (dir < 0 ? -1 : 1);
+        if (i < 0 || j < 0 || j >= ids.size()) return;
+        java.util.Collections.swap(ids, i, j);
+        for (int k = 0; k < ids.size(); k++) db.update("update banners set sort_order = ? where id = ?", k + 1, ids.get(k));
+    }
+
+    private static String numOrNull(String v) {
+        if (v == null || v.isBlank()) return null;
+        try { Double.parseDouble(v.trim()); return v.trim(); } catch (NumberFormatException e) { return null; }
+    }
+    private static String dateOrNull(String v) {
+        try { return v == null || v.isBlank() ? null : LocalDate.parse(v.trim()).toString(); } catch (RuntimeException e) { return null; }
+    }
+    private static String boolOrNull(String v) { return "true".equalsIgnoreCase(v) ? "true" : null; }
+
+    public boolean saveDonorDetails(String id, Map<String, String> p, String email) {
+        try {
+            db.update("update donors set sex = coalesce(?, sex), dob = coalesce(cast(? as date), dob), address = coalesce(?, address), "
+                            + "age_recorded = coalesce(cast(cast(? as numeric) as int), age_recorded), height = coalesce(cast(? as numeric), height), "
+                            + "weight = coalesce(cast(? as numeric), weight), temperature = coalesce(cast(? as numeric), temperature) where donors_id = ?",
+                    blank(p.get("sex")), dateOrNull(p.get("birth_date")), blank(p.get("address")), numOrNull(p.get("age")),
+                    numOrNull(p.get("height")), numOrNull(p.get("weight")), numOrNull(p.get("temperature")), id);
+            return saveMedicalHistory(id, email, p.get("medical_history"), p.get("recent_travel"), p.get("medication"), false);
+        } catch (DataAccessException e) { LOG.warn("Could not save donor details for {}: {}", id, e.getMessage()); return false; }
+    }
+
+    private Map<String, Object> donationStats(String id) {
+        Map<String, Object> o = new java.util.HashMap<>();
+        o.put("total_donations", 0); o.put("total_units", 0); o.put("history", List.of());
+        try {
+            Map<String, Object> t = db.queryForMap("select count(*)::int as n, coalesce(sum(units),0)::int as u from donations where donors_id = ?", id);
+            o.put("total_donations", t.get("n")); o.put("total_units", t.get("u"));
+            o.put("history", db.queryForList("select donated_on, blood_type, units from donations where donors_id = ? order by donated_on desc, created_at desc limit 10", id));
+        } catch (DataAccessException e) { LOG.warn("Could not read donations for {}: {}", id, e.getMessage()); }
+        return o;
+    }
+
     private static String blank(String v) { return v == null || v.isBlank() ? null : v.trim(); }
 }

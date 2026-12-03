@@ -96,11 +96,13 @@ if (rec) {
     document.querySelectorAll(".xp textarea").forEach(a => a.classList.add("hidden"));
     document.querySelectorAll(".xp-head").forEach(b => b.setAttribute("aria-expanded", "false"));
   }));
-  // age from the DD / MM / YYYY boxes
+
   const dob = () => {
-    const d = +$("dd").value, m = +$("mm").value, y = +$("yy").value;
+    const d = +$("dd").value, m = +$("mm").value, y = +$("yy").value, bd = $("bd");
+    if (bd) bd.value = "";
     if (!d || !m || $("yy").value.length !== 4) return;
     const b = new Date(y, m - 1, d); if (b.getMonth() !== m - 1 || b > new Date()) return;
+    if (bd) bd.value = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
     const n = new Date(); let a = n.getFullYear() - y;
     if (n < new Date(n.getFullYear(), m - 1, d)) a--;
     if (a >= 0) { $("age").value = a; evaluate(); }

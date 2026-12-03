@@ -44,6 +44,7 @@ public class WebController {
     @GetMapping("/")
     public String home(Model m) {
         m.addAttribute("types", TYPES);
+        m.addAttribute("banners", blood.activeBanners());
         m.addAttribute("drives", List.of(
             Map.of("day", "28", "month", "Nov", "title", "SM CDO Downtown Blood Drive", "date", "Sat, November 28, 2026", "time", "9:00 AM - 4:00 PM", "venue", "Event Centre, 2nd Floor, SM CDO Downtown Premier"),
             Map.of("day", "30", "month", "Nov", "title", "USTP Cagayan de Oro Bloodletting Drive", "date", "Mon, November 30, 2026", "time", "9:00 AM - 4:00 PM", "venue", "D.R.E.B. Memorial Hall"),
@@ -155,18 +156,43 @@ public class WebController {
     private static String fullName(String first, String middle, String last) {
         return (first.trim() + " " + middle.trim() + " " + last.trim()).trim().replaceAll("\\s+", " ");
     }
-    private static String cleanContact(String c) { c = c.trim(); return c.equals("+63") ? "" : c; }
+    private static final String BAD_CONTACT = "Enter the contact number like +63 935 806 5617.";
+    private static String normalizeContact(String c) {
+        String s = c == null ? "" : c.trim();
+        if (s.isEmpty() || s.equals("+63")) return "";
+        String d = s.replaceAll("\\D", "");
+        if (s.startsWith("+") || d.startsWith("63")) d = d.substring(Math.min(2, d.length()));
+        else if (d.startsWith("0")) d = d.substring(1);
+        return d.matches("\\d{10}") ? "+63 " + d.substring(0, 3) + " " + d.substring(3, 6) + " " + d.substring(6) : null;
+    }
+    private static String blankToNull(String v) { return v == null || v.isBlank() ? null : v.trim(); }
+    private static Map<String, String> details(Map<String, String> r) {
+        Map<String, String> d = new java.util.HashMap<>();
+        d.put("sex", r.get("sex")); d.put("birth_date", r.get("birthDate")); d.put("address", r.get("address")); d.put("age", r.get("age"));
+        d.put("height", r.get("height")); d.put("weight", r.get("weight")); d.put("temperature", r.get("temperature"));
+        d.put("medical_history", r.get("medicalHistory")); d.put("recent_travel", r.get("recentTravel")); d.put("medication", r.get("medication"));
+        return d;
+    }
+    private static String userEmail(HttpSession s) { return s == null ? null : (String) s.getAttribute("user"); }
+    private static final String NEED_DETAILS = "A new donor needs sex, date of birth and address.";
+    private static final String NO_PERSONNEL = " Medical history was not saved because your login has no row in the personnel table.";
 
     @PostMapping("/app/record/donor")
     public String addDonorFromRecord(@RequestParam(defaultValue = "") String firstName, @RequestParam(defaultValue = "") String middleName,
                                      @RequestParam(defaultValue = "") String lastName, @RequestParam(defaultValue = "") String bloodType,
-                                     @RequestParam(defaultValue = "") String contact, RedirectAttributes ra) {
+                                     @RequestParam(defaultValue = "") String contact, @RequestParam Map<String, String> all, HttpSession s, RedirectAttributes ra) {
         if (firstName.isBlank() || lastName.isBlank() || !TYPES.contains(bloodType)) {
             ra.addFlashAttribute("msg", "Enter the donor's first name, last name and blood type first.");
             return "redirect:/app/record";
         }
-        blood.findOrCreateDonor(fullName(firstName, middleName, lastName), bloodType, cleanContact(contact));
-        ra.addFlashAttribute("msg", "Donor added");
+        String phone = normalizeContact(contact);
+        if (phone == null) { ra.addFlashAttribute("msg", BAD_CONTACT); return "redirect:/app/record"; }
+        try {
+            String id = blood.findOrCreateDonor(firstName, middleName, lastName, bloodType, phone, all.get("sex"), all.get("birthDate"), all.get("address"));
+            if (id == null) { ra.addFlashAttribute("msg", NEED_DETAILS); return "redirect:/app/record"; }
+            boolean ok = blood.saveDonorDetails(id, details(all), userEmail(s));
+            ra.addFlashAttribute("msg", "Donor added (" + id + ")." + (ok ? "" : NO_PERSONNEL));
+        } catch (DataAccessException e) { ra.addFlashAttribute("msg", "Could not save the donor: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/record";
     }
 
@@ -177,17 +203,23 @@ public class WebController {
                              @RequestParam int systolic, @RequestParam int diastolic, @RequestParam int pulse,
                              @RequestParam double temperature, @RequestParam double weight, @RequestParam double hemoglobin,
                              @RequestParam(defaultValue = "false") boolean validId, @RequestParam(defaultValue = "false") boolean consent,
-                             RedirectAttributes ra) {
+                             @RequestParam Map<String, String> all, HttpSession s, RedirectAttributes ra) {
         if (!TYPES.contains(bloodType)) { ra.addFlashAttribute("msg", "Choose a valid blood type."); return "redirect:/app/record"; }
+        String phone = normalizeContact(contact);
+        if (phone == null) { ra.addFlashAttribute("msg", BAD_CONTACT); return "redirect:/app/record"; }
         List<String> why = blood.deferralReasons(sex, age, systolic, diastolic, pulse, temperature, weight, hemoglobin, validId, consent);
         blood.logScreening(why.isEmpty());
         if (!why.isEmpty()) {
             ra.addFlashAttribute("msg", "Donor not eligible: " + String.join("; ", why) + ". Nothing was recorded.");
             return "redirect:/app/record";
         }
-        UUID donor = blood.findOrCreateDonor(fullName(firstName, middleName, lastName), bloodType, cleanContact(contact));
-        blood.record(donor, 1, LocalDate.now());
-        ra.addFlashAttribute("msg", "Donation recorded. Donor is eligible.");
+        try {
+            String donor = blood.findOrCreateDonor(firstName, middleName, lastName, bloodType, phone, sex, all.get("birthDate"), all.get("address"));
+            if (donor == null) { ra.addFlashAttribute("msg", NEED_DETAILS + " Nothing was recorded."); return "redirect:/app/record"; }
+            boolean ok = blood.saveDonorDetails(donor, details(all), userEmail(s));
+            blood.record(donor, 1, LocalDate.now());
+            ra.addFlashAttribute("msg", "Donation recorded. Donor is eligible." + (ok ? "" : NO_PERSONNEL));
+        } catch (DataAccessException e) { ra.addFlashAttribute("msg", "Could not save: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/record";
     }
 
@@ -240,7 +272,7 @@ public class WebController {
     public String donors(Model m) {
         m.addAttribute("active", "donors");
         try { m.addAttribute("donors", blood.donorList()); }
-        catch (DataAccessException e) { m.addAttribute("donors", List.of()); m.addAttribute("warn", "Donor columns are missing. Run the latest schema.sql, then restart."); }
+        catch (DataAccessException e) { m.addAttribute("donors", List.of()); m.addAttribute("warn", "Could not read the donors table. Check the column names against Supabase."); }
         m.addAttribute("types", TYPES);
         m.addAttribute("staff", blood.staff());
         return "donors";
@@ -248,27 +280,43 @@ public class WebController {
 
     @GetMapping("/app/donors/{id}/record")
     @ResponseBody
-    public Map<String, Object> donorRecord(@PathVariable UUID id) { return blood.donorRecord(id); }
+    public Map<String, Object> donorRecord(@PathVariable String id) { return blood.donorRecord(id); }
 
     @PostMapping("/app/donors/{id}/edit")
-    public String editDonor(@PathVariable UUID id, @RequestParam Map<String, String> p, RedirectAttributes ra) {
-        if (p.getOrDefault("name", "").isBlank() || !TYPES.contains(p.get("type"))) { ra.addFlashAttribute("warn", "A name and a valid blood type are required."); return "redirect:/app/donors"; }
-        try { blood.updateDonor(id, p); ra.addFlashAttribute("msg", "Donor record updated"); }
-        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save. Check the dates and numbers you entered."); }
+    public String editDonor(@PathVariable String id, @RequestParam Map<String, String> p, HttpSession s, RedirectAttributes ra) {
+        if (p.getOrDefault("firstName", "").isBlank() || p.getOrDefault("lastName", "").isBlank() || !TYPES.contains(p.get("type"))) {
+            ra.addFlashAttribute("warn", "A first name, last name and valid blood type are required."); return "redirect:/app/donors"; }
+        String phone = normalizeContact(p.get("contact"));
+        if (phone == null) { ra.addFlashAttribute("warn", BAD_CONTACT); return "redirect:/app/donors"; }
+        Map<String, String> q = new java.util.HashMap<>(p);
+        q.put("contact", phone);
+        try {
+            blood.updateDonor(id, q);
+            boolean ok = blood.saveMedicalHistory(id, userEmail(s), p.get("medical_history"), p.get("recent_travel"), p.get("medication"), true);
+            ra.addFlashAttribute(ok ? "msg" : "warn", ok ? "Donor record updated" : "Donor updated." + NO_PERSONNEL);
+        } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/donors";
     }
 
     @PostMapping("/app/donors")
-    public String addDonor(@RequestParam String name, @RequestParam String type, @RequestParam(defaultValue = "") String contact, RedirectAttributes ra) {
-        blood.addDonor(name, type, contact);
-        ra.addFlashAttribute("msg", "Donor added");
+    public String addDonor(@RequestParam String firstName, @RequestParam(defaultValue = "") String middleName, @RequestParam String lastName,
+                           @RequestParam String type, @RequestParam(defaultValue = "") String contact, @RequestParam(defaultValue = "") String sex,
+                           @RequestParam(defaultValue = "") String birthDate, @RequestParam(defaultValue = "") String address, RedirectAttributes ra) {
+        String phone = normalizeContact(contact);
+        if (firstName.isBlank() || lastName.isBlank() || !TYPES.contains(type)) { ra.addFlashAttribute("warn", "A first name, last name and valid blood type are required."); return "redirect:/app/donors"; }
+        if (phone == null) { ra.addFlashAttribute("warn", BAD_CONTACT); return "redirect:/app/donors"; }
+        try {
+            String id = blood.findOrCreateDonor(firstName, middleName, lastName, type, phone, sex, birthDate, address);   // same name + type + contact is never added twice
+            if (id == null) { ra.addFlashAttribute("warn", NEED_DETAILS); return "redirect:/app/donors"; }
+            ra.addFlashAttribute("msg", "Donor added (" + id + ")");
+        } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save the donor: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/donors";
     }
 
     @PostMapping("/app/donors/{id}/delete")
-    public String deleteDonor(@PathVariable UUID id, RedirectAttributes ra) {
-        blood.deleteDonor(id);
-        ra.addFlashAttribute("msg", "Donor deleted");
+    public String deleteDonor(@PathVariable String id, RedirectAttributes ra) {
+        try { blood.deleteDonor(id); ra.addFlashAttribute("msg", "Donor deleted"); }
+        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not delete: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/donors";
     }
 
@@ -290,5 +338,69 @@ public class WebController {
             ra.addFlashAttribute("warn", e.getMessage());
         }
         return "redirect:/app/donors";
+    }
+
+    private static final List<String> THEMES = List.of("s1", "s2", "s3", "s4"), ICONS = List.of("heart", "drop", "cross");
+    private static final java.util.regex.Pattern IMG = java.util.regex.Pattern.compile("^(https?://|/)[^\\s'\"()<>\\\\]+$");
+
+    @GetMapping("/app/banners")
+    public String banners(Model m) {
+        m.addAttribute("active", "banners");
+        m.addAttribute("banners", blood.banners());
+        return "banners";
+    }
+
+    private static String bannerError(String title, String subtitle, String theme, String icon, String image) {
+        if (title.isBlank()) return "Enter a banner title.";
+        if (title.length() > 60) return "Keep the title to 60 characters or fewer.";
+        if (subtitle.length() > 120) return "Keep the subtitle to 120 characters or fewer.";
+        if (!THEMES.contains(theme) || !ICONS.contains(icon)) return "Choose a colour and an icon from the list.";
+        if (image != null && (image.length() > 500 || !IMG.matcher(image).matches())) return "The image link must start with https:// (or / for a file on this site).";
+        return null;
+    }
+
+    @PostMapping("/app/banners")
+    public String addBanner(@RequestParam(defaultValue = "") String title, @RequestParam(defaultValue = "") String subtitle,
+                            @RequestParam(defaultValue = "s1") String theme, @RequestParam(defaultValue = "heart") String icon,
+                            @RequestParam(defaultValue = "") String imageUrl, @RequestParam(defaultValue = "false") boolean active, RedirectAttributes ra) {
+        title = title.trim(); subtitle = subtitle.trim(); String img = blankToNull(imageUrl);
+        String err = bannerError(title, subtitle, theme, icon, img);
+        if (err != null) { ra.addFlashAttribute("warn", err); return "redirect:/app/banners"; }
+        try { blood.addBanner(title, subtitle, theme, icon, img, active); ra.addFlashAttribute("msg", "Banner added"); }
+        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save the banner. Check the database connection."); }
+        return "redirect:/app/banners";
+    }
+
+    @PostMapping("/app/banners/{id}/edit")
+    public String editBanner(@PathVariable long id, @RequestParam(defaultValue = "") String title, @RequestParam(defaultValue = "") String subtitle,
+                             @RequestParam(defaultValue = "s1") String theme, @RequestParam(defaultValue = "heart") String icon,
+                             @RequestParam(defaultValue = "") String imageUrl, @RequestParam(defaultValue = "false") boolean active, RedirectAttributes ra) {
+        title = title.trim(); subtitle = subtitle.trim(); String img = blankToNull(imageUrl);
+        String err = bannerError(title, subtitle, theme, icon, img);
+        if (err != null) { ra.addFlashAttribute("warn", err); return "redirect:/app/banners"; }
+        try { blood.updateBanner(id, title, subtitle, theme, icon, img, active); ra.addFlashAttribute("msg", "Banner updated"); }
+        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save the banner. Check the database connection."); }
+        return "redirect:/app/banners";
+    }
+
+    @PostMapping("/app/banners/{id}/toggle")
+    public String toggleBanner(@PathVariable long id, RedirectAttributes ra) {
+        try { blood.toggleBanner(id); ra.addFlashAttribute("msg", "Banner visibility changed"); }
+        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not update the banner."); }
+        return "redirect:/app/banners";
+    }
+
+    @PostMapping("/app/banners/{id}/move")
+    public String moveBanner(@PathVariable long id, @RequestParam String dir, RedirectAttributes ra) {
+        try { blood.moveBanner(id, dir.equals("up") ? -1 : 1); }
+        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not reorder the banner."); }
+        return "redirect:/app/banners";
+    }
+
+    @PostMapping("/app/banners/{id}/delete")
+    public String deleteBanner(@PathVariable long id, RedirectAttributes ra) {
+        try { blood.deleteBanner(id); ra.addFlashAttribute("msg", "Banner deleted"); }
+        catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not delete the banner."); }
+        return "redirect:/app/banners";
     }
 }

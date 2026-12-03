@@ -1,4 +1,3 @@
-/* PulseSync blood transition. */
 (function () {
   var KEY = "ps-blood", cv, ctx, W, H, raf, busy = false;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -28,7 +27,6 @@
   function wave(x, t, amp) { return Math.sin(x * .011 + t * 9) * amp + Math.sin(x * .027 - t * 7) * amp * .5; }
   function solid() { ctx.fillStyle = liquid(); ctx.fillRect(0, 0, W, H); }
 
-  /*bubbles*/
   function up(done) {
     var D = 1600, n = Math.round(Math.min(120, Math.max(45, W / 12))), b = [], t0 = performance.now(), R = Math.max(W, H);
     for (var i = 0; i < n; i++) b.push({ x: rnd(0, W), r: rnd(R * .02, R * .075), d: rnd(0, .42), s: rnd(.8, 1.15), p: rnd(0, 6.3) });
@@ -48,7 +46,6 @@
     })(t0);
   }
 
-  /*blood wells */
   function burst(o, done) {
     var D = 1400, t0 = performance.now(), ox = o.x, oy = o.y, n = 70, b = [];
     var far = Math.max(Math.hypot(ox, oy), Math.hypot(W - ox, oy), Math.hypot(ox, H - oy), Math.hypot(W - ox, H - oy)) * 1.12;
@@ -71,7 +68,6 @@
     })(t0);
   }
 
-  /* red flows away */
   function reveal() {
     var D = 1200, t0 = performance.now(), d = [];
     for (var i = 0; i < 26; i++) d.push({ x: rnd(0, W), r: rnd(6, 26), lag: rnd(10, 150) });
@@ -96,7 +92,6 @@
   }
   window.PSBlood = { go: go };
 
-  /*start fully red, then flow away */
   var flag = false;
   try { flag = sessionStorage.getItem(KEY) === "1"; sessionStorage.removeItem(KEY); } catch (e) {}
   if (flag && !reduce) {

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Manage Banners')}"></head>
+<body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
+<div class="pagehead"><h1>Manage Banners</h1>
+ <div class="acts"><a class="btn light sm" th:href="@{/}" target="_blank" rel="noopener">View home page</a></div></div>
+<div class="sheet">
+ <p class="hint">These are the posters in the slider on the public home page. Only banners marked <b>Shown</b> appear, in the order listed here.</p>
+ <div class="bn-wrap" id="bn" th:attr="data-addurl=@{/app/banners},data-editurl=@{/app/banners/}">
+  <section>
+   <div class="bn-list">
+    <p class="bn-empty" th:if="${#lists.isEmpty(banners)}">No banners yet. Add one using the form.</p>
+    <article class="bn-row" th:each="b, st : ${banners}" th:classappend="${!b.active} ? 'off'"
+             th:attr="data-id=${b.id},data-title=${b.title},data-subtitle=${b.subtitle},data-theme=${b.theme},data-icon=${b.icon},data-image=${b.image_url},data-active=${b.active}">
+     <div class="bn-prev" th:classappend="${b.theme}" th:style="${!#strings.isEmpty(b.image_url)} ? 'background-image:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.6)),url(\'' + ${b.image_url} + '\');color:#fff' : null" th:text="${b.title}">Title</div>
+     <div><h3 th:text="${b.title}">Title</h3><p th:text="${b.subtitle}">Subtitle</p>
+      <small th:text="${b.active} ? 'Shown on home page' : 'Hidden'">Shown</small></div>
+     <div class="bn-acts">
+      <form th:action="@{/app/banners/{id}/move(id=${b.id},dir='up')}" method="post"><button class="btn ghost" th:disabled="${st.first}" aria-label="Move up">&uarr;</button></form>
+      <form th:action="@{/app/banners/{id}/move(id=${b.id},dir='down')}" method="post"><button class="btn ghost" th:disabled="${st.last}" aria-label="Move down">&darr;</button></form>
+      <button type="button" class="btn ghost" data-edit>Edit</button>
+      <form th:action="@{/app/banners/{id}/toggle(id=${b.id})}" method="post"><button class="btn ghost" th:text="${b.active} ? 'Hide' : 'Show'">Hide</button></form>
+      <form th:action="@{/app/banners/{id}/delete(id=${b.id})}" method="post" data-confirm="Delete this banner? This cannot be undone."><button class="btn danger">Delete</button></form>
+     </div>
+    </article>
+   </div>
+  </section>
+
+  <form class="bn-form" id="bnForm" th:action="@{/app/banners}" method="post" data-no-enter>
+   <h2 id="bnHead">Add a banner</h2>
+   <div class="field"><label for="bt1">Title</label><input id="bt1" name="title" maxlength="60" required></div>
+   <div class="field"><label for="bs1">Subtitle <span class="opt">(Optional)</span></label><input id="bs1" name="subtitle" maxlength="120"></div>
+   <div class="field"><label>Colour</label>
+    <div class="themes">
+     <label><input type="radio" name="theme" value="s1" checked><span class="t1" title="Blush"></span></label>
+     <label><input type="radio" name="theme" value="s2"><span class="t2" title="Mint"></span></label>
+     <label><input type="radio" name="theme" value="s3"><span class="t3" title="Rose"></span></label>
+     <label><input type="radio" name="theme" value="s4"><span class="t4" title="Peach"></span></label></div></div>
+   <div class="field"><label for="bi1">Icon</label>
+    <select id="bi1" name="icon" data-pill><option value="heart">Heart</option><option value="drop">Blood drop</option><option value="cross">Cross</option></select></div>
+   <div class="field"><label for="bg1">Background image link <span class="opt">(Optional)</span></label><input id="bg1" name="imageUrl" type="text" inputmode="url" placeholder="https://..."></div>
+   <label class="check"><input type="checkbox" name="active" value="true" id="ba1" checked> Show on the home page</label>
+   <div class="btns" style="margin-top:1rem"><button type="button" class="btn ghost" id="bnCancel" hidden>Cancel edit</button><button class="btn" id="bnSave">Add banner</button></div>
+  </form>
+ </div>
+</div>
+<div th:replace="~{fragments :: flash}"></div>
+<script th:src="@{/js/banners.js(v=12)}" defer></script></body></html>

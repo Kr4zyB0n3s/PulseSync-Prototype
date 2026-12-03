@@ -18,12 +18,15 @@
       <p class="dd-none hidden">No matching blood type</p></div>
   </div>
 
-  <div class="slider" id="slider" aria-roledescription="carousel" aria-label="Awareness posters">
+  <div class="slider" id="slider" th:if="${!#lists.isEmpty(banners)}" aria-roledescription="carousel" aria-label="Awareness posters">
     <div class="sl-track">
-      <article class="sl-slide s1"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.3 5c1.9 0 3.4 1 4.2 2.4h3C14.3 6 15.8 5 17.7 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></div><h3>Let&rsquo;s do it together</h3><p>Donate blood. Give hope.</p></article>
-      <article class="sl-slide s2"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 2C9 7 5 10.6 5 15a7 7 0 0 0 14 0c0-4.4-4-8-7-13z"/></svg></div><h3>Save a life</h3><p>One donation can help up to three people.</p></article>
-      <article class="sl-slide s3"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></div><h3>Blood Donation Center</h3><p>Open to walk-ins every day.</p></article>
-      <article class="sl-slide s4"><div class="sl-art"><svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.3 5c1.9 0 3.4 1 4.2 2.4h3C14.3 6 15.8 5 17.7 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></div><h3>Be a hero today</h3><p>Together, we keep life flowing.</p></article>
+      <article class="sl-slide" th:each="b : ${banners}" th:classappend="${b.theme} + (${!#strings.isEmpty(b.image_url)} ? ' img' : '')"
+               th:style="${!#strings.isEmpty(b.image_url)} ? 'background-image:url(\'' + ${b.image_url} + '\')' : null">
+        <div class="sl-art" th:switch="${b.icon}">
+          <svg th:case="'drop'" viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 2C9 7 5 10.6 5 15a7 7 0 0 0 14 0c0-4.4-4-8-7-13z"/></svg>
+          <svg th:case="'cross'" viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>
+          <svg th:case="*" viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.3 5c1.9 0 3.4 1 4.2 2.4h3C14.3 6 15.8 5 17.7 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></div>
+        <h3 th:text="${b.title}">Title</h3><p th:text="${b.subtitle}">Subtitle</p></article>
     </div>
     <div class="sl-dots" role="tablist"></div>
   </div>

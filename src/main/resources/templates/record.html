@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Record')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
-<form id="rec" th:action="@{/app/record}" method="post">
+<form id="rec" th:action="@{/app/record}" method="post" data-no-enter>
 <div class="pagehead"><h1>Donor Information</h1>
  <div class="acts"><a class="btn light sm" th:href="@{/app/dashboard}">&larr; Back</a><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
   <button class="btn light sm" type="reset">Refresh</button></div></div>
@@ -12,15 +12,15 @@
    <div class="field"><label for="fn">First Name</label><input id="fn" name="firstName" required></div>
    <div class="field"><label for="mn">Middle Name <span class="opt">(Optional)</span></label><input id="mn" name="middleName"></div>
    <div class="field"><label for="ln">Last Name</label><input id="ln" name="lastName" required></div>
-   <div class="field"><label for="ct">Contact</label><input id="ct" name="contact" value="+63" inputmode="tel"></div></div>
+   <div class="field"><label for="ct">Contact</label><input id="ct" name="contact" value="+63" inputmode="tel" data-phone="keep"></div></div>
   <div>
    <div class="trio">
     <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" required></div>
-    <div class="field"><label for="sex">Sex</label><select id="sex" name="sex" required><option value="">&ndash;</option><option>Male</option><option>Female</option></select></div>
-    <div class="field"><label for="bt">Blood Type</label><select id="bt" name="bloodType" required><option value="">&ndash;</option><option th:each="t : ${types}" th:text="${t}"></option></select></div></div>
-   <div class="field"><label for="ad">Address</label><input id="ad" name="address"></div>
+    <div class="field"><label for="sex">Sex</label><select id="sex" name="sex" required data-pill><option value="">&ndash;</option><option>Male</option><option>Female</option></select></div>
+    <div class="field"><label for="bt">Blood Type</label><select id="bt" name="bloodType" required data-pill><option value="">&ndash;</option><option th:each="t : ${types}" th:text="${t}"></option></select></div></div>
+   <div class="field"><label for="ad">Address</label><input id="ad" name="address" required></div>
    <div class="field"><label for="dd">Date of Birth</label>
-    <div class="dob"><input id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><input id="mm" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month"><input id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"></div></div></div></div>
+    <input type="hidden" id="bd" name="birthDate"><div class="dob"><input id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><input id="mm" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month"><input id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"></div></div></div></div>
 
  <h2>Eligibility Check</h2>
  <div class="attwrap">

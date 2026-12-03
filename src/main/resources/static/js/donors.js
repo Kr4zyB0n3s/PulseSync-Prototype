@@ -27,20 +27,31 @@
   function dob(d) { if (!d) return "—"; var p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
   function chk(on, label) { return '<span class="ck ' + (on ? "on" : "") + '"><i>' + (on ? "&#10003;" : "") + '</i>' + label + '</span>'; }
 
+
+  function extra(d) {
+    var cell = function (label, v, unit) { return '<div><small>' + label + '</small><b>' + esc(or(v)) + (v != null && v !== "" && unit ? " " + unit : "") + '</b></div>'; };
+    var hist = (d.history || []).map(function (h) { return '<tr><td>' + esc(dob(h.donated_on)) + '</td><td>' + esc(or(h.blood_type)) + '</td><td>' + esc(or(h.units)) + '</td></tr>'; }).join("");
+    var next = d.next_eligible ? '<span class="nx ' + (d.status === "Eligible" ? "ok" : "") + '">' + esc(d.status === "Eligible" ? "Eligible now" : dob(d.next_eligible)) + '</span>' : "—";
+    return '<h4>Additional Information</h4><div class="dx">' +
+      cell("Height", d.height, "cm") + cell("Weight", d.weight, "kg") + cell("Temperature", d.temperature, "\u00B0C") +
+      cell("BMI", d.bmi ? d.bmi + " (" + bmiLabel(d.bmi) + ")" : null) + cell("Total Donations", d.total_donations) + cell("Total Units", d.total_units) + cell("Last Donation", d.last_donation ? dob(d.last_donation) : null) +
+      '<div class="w2"><small>Next Eligible Date</small><b>' + next + '</b></div></div>' +
+      '<h4>Donation History</h4>' + (hist ? '<table class="dx-t"><thead><tr><th>Date</th><th>Type</th><th>Units</th></tr></thead><tbody>' + hist + '</tbody></table>' : '<p class="dx-none">No donations recorded yet.</p>');
+  }
+
   function show(d) {
     cur = d;
     var ini = (d.full_name || "?").split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
     var del = root.dataset.role === "admin"
-      ? '<form method="post" action="' + root.dataset.record + esc(d.id) + '/delete" data-confirm="Delete this donor? This cannot be undone."><button class="pbtn">Delete</button></form>' : "";
+      ? '<form method="post" action="' + root.dataset.record + encodeURIComponent(d.id) + '/delete" data-confirm="Delete this donor? This cannot be undone."><button class="pbtn">Delete</button></form>' : "";
     rec.innerHTML =
       '<h3 class="rh">Donor Record: ' + esc(d.full_name) + ' | ' + esc(d.code) + '</h3>' +
       '<h4>Personal Information</h4><div class="pi"><div class="av">' + esc(ini) + '</div>' +
-      '<div class="pi-g"><div><small>' + esc(d.full_name) + '</small><b>' + esc(d.code) + '</b></div><div><small>Age</small><b>' + esc(or(d.age)) + '</b></div><div><small>Sex</small><b>' + esc(or(d.sex)) + '</b></div><div><small>Type</small><b>' + esc(or(d.blood_type)) + '</b></div>' +
-      '<div class="w2"><small>Date of Birth</small><b>' + esc(dob(d.birth_date)) + '</b></div><div class="w2 cks">' + chk(d.valid_id, "Valid ID") + chk(d.consent, "Consent Form") + '</div></div></div>' +
+      '<div class="pi-g"><div><small>' + esc(d.full_name) + '</small><b>' + esc(d.code) + '</b></div><div><small>Age</small><b>' + esc(or(d.age != null ? d.age : d.age_recorded)) + '</b></div><div><small>Sex</small><b>' + esc(or(d.sex)) + '</b></div><div><small>Type</small><b>' + esc(or(d.blood_type)) + '</b></div>' +
+      '<div class="w2"><small>Date of Birth</small><b>' + esc(dob(d.birth_date)) + '</b></div></div></div>' +
       '<p class="ln"><b>&#9906;</b> <span>Address: ' + esc(or(d.address)) + '</span></p><p class="ln"><b>&#9990;</b> <span>Contact: ' + esc(or(d.contact)) + '</span></p>' +
-      '<h4>Eligibility &amp; Vitals</h4><div class="vt"><div><small>Blood Pressure</small><b>' + esc(or(d.blood_pressure)) + (d.blood_pressure ? " mmHg" : "") + '</b></div><div><small>Pulse</small><b>' + esc(or(d.pulse)) + (d.pulse ? " bpm" : "") + '</b></div>' +
-      '<div><small>Body Mass Index</small><b>' + esc(or(d.bmi)) + (d.bmi ? " <em>(" + bmiLabel(d.bmi) + ")</em>" : "") + '</b></div><div><small>Hemoglobin</small><b>' + esc(or(d.hemoglobin)) + (d.hemoglobin ? " g/L" : "") + '</b></div></div>' +
-      '<h4>Health Notes</h4><dl class="hn"><dt>Medical History:</dt><dd>' + esc(or(d.medical_history, "None Reported")) + '</dd><dt>Recent Travel (30 Days):</dt><dd>' + esc(or(d.recent_travel, "None")) + '</dd><dt>Medication:</dt><dd>' + esc(or(d.medication, "None")) + '</dd><dt>Vices:</dt><dd>' + esc(or(d.vices, "None")) + '</dd></dl>' +
+      '<h4>Health Notes</h4><dl class="hn"><dt>Medical History:</dt><dd>' + esc(or(d.medical_history, "None Reported")) + '</dd><dt>Recent Travel (30 Days):</dt><dd>' + esc(or(d.recent_travel, "None")) + '</dd><dt>Medication:</dt><dd>' + esc(or(d.medication, "None")) + '</dd></dl>' +
+      extra(d) +
       '<div class="ra"><button type="button" class="pbtn" id="edit">Edit Record</button>' + del + '</div>';
     document.getElementById("edit").addEventListener("click", edit);
   }
@@ -48,24 +59,22 @@
   function edit() {
     var d = cur, f = function (n, label, v, type, extra) { return '<div class="field"><label>' + label + '<input name="' + n + '" type="' + (type || "text") + '" value="' + esc(v == null ? "" : v) + '" ' + (extra || "") + '></label></div>'; };
     var opts = function (list, sel) { return list.map(function (o) { return '<option' + (o === sel ? " selected" : "") + '>' + o + '</option>'; }).join(""); };
-    var html = '<form class="edf" method="post" action="' + root.dataset.record + esc(d.id) + '/edit"><h3>Edit Record · ' + esc(d.code) + '</h3><div class="edg">' +
-      f("name", "Full name", d.full_name, "text", "required") +
-      '<div class="field"><label>Blood type<select name="type">' + opts(window.PS_TYPES || [], d.blood_type) + '</select></label></div>' +
-      f("contact", "Contact", d.contact) + f("birth_date", "Date of birth", d.birth_date ? String(d.birth_date).slice(0, 10) : "", "date") +
-      '<div class="field"><label>Sex<select name="sex"><option value=""></option>' + opts(["Male", "Female"], d.sex) + '</select></label></div>' + f("address", "Address", d.address) +
-      f("blood_pressure", "Blood pressure", d.blood_pressure, "text", 'placeholder="118/78"') + f("pulse", "Pulse (bpm)", d.pulse, "number", 'min="20" max="250"') +
-      f("bmi", "BMI", d.bmi, "number", 'step="0.1" min="5" max="80"') + f("hemoglobin", "Hemoglobin (g/L)", d.hemoglobin, "number", 'step="0.1" min="1" max="250"') +
-      f("medical_history", "Medical history", d.medical_history) + f("recent_travel", "Recent travel (30 days)", d.recent_travel) + f("medication", "Medication", d.medication) + f("vices", "Vices", d.vices) +
-      '</div><div class="edc"><label><input type="checkbox" name="valid_id"' + (d.valid_id ? " checked" : "") + '> Valid ID</label><label><input type="checkbox" name="consent"' + (d.consent ? " checked" : "") + '> Consent form</label></div>' +
-      '<div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save changes</button></div></form>';
+    var html = '<form class="edf" data-no-enter method="post" action="' + root.dataset.record + encodeURIComponent(d.id) + '/edit"><h3>Edit Record · ' + esc(d.code) + '</h3><div class="edg">' +
+      f("firstName", "First name", d.first_name, "text", "required") + f("middleName", "Middle name", d.middle_name) + f("lastName", "Last name", d.last_name, "text", "required") +
+      '<div class="field"><label>Blood type<select name="type" data-pill>' + opts(window.PS_TYPES || [], d.blood_type) + '</select></label></div>' +
+      f("contact", "Contact", d.contact, "text", "data-phone") + f("birth_date", "Date of birth", d.birth_date ? String(d.birth_date).slice(0, 10) : "", "date") +
+      '<div class="field"><label>Sex<select name="sex" data-pill>' + opts(["Male", "Female"], d.sex) + '</select></label></div>' + f("address", "Address", d.address) +
+      f("height", "Height (cm)", d.height, "number", 'step="0.1" min="30" max="260"') + f("weight", "Weight (kg)", d.weight, "number", 'step="0.1" min="5" max="400"') + f("temperature", "Temperature (\u00B0C)", d.temperature, "number", 'step="0.1" min="30" max="45"') +
+      f("medical_history", "Medical history", d.medical_history) + f("recent_travel", "Recent travel (30 days)", d.recent_travel) + f("medication", "Medication", d.medication) +
+      '</div><div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save changes</button></div></form>';
     var m = document.createElement("div"); m.className = "modal-back srv"; m.innerHTML = '<div class="modal edm" role="dialog" aria-modal="true">' + html + '</div>';
-    document.body.appendChild(m); var first = m.querySelector("input"); if (first) first.focus();
+    document.body.appendChild(m); if (window.PSForms) PSForms.enhance(m); var first = m.querySelector("input"); if (first) first.focus();
   }
 
   function pick(r) {
     rows.forEach(function (x) { x.classList.toggle("sel", x === r); x.setAttribute("aria-selected", x === r); });
     rec.innerHTML = '<p class="pick">Loading…</p>';
-    fetch(root.dataset.record + r.dataset.id + "/record").then(function (x) { return x.ok ? x.json() : Promise.reject(); }).then(show)
+    fetch(root.dataset.record + encodeURIComponent(r.dataset.id) + "/record").then(function (x) { return x.ok ? x.json() : Promise.reject(); }).then(show)
       .catch(function () { rec.innerHTML = '<p class="pick">Could not load this record.</p>'; });
   }
   rows.forEach(function (r) { r.addEventListener("click", function () { pick(r); }); });
