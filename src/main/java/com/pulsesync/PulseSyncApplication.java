@@ -29,7 +29,7 @@ public class PulseSyncApplication {
                 public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object h) throws Exception {
                     HttpSession s = req.getSession(false);
                     if (s == null || s.getAttribute("user") == null) { res.sendRedirect("/login"); return false; }
-                    String role = String.valueOf(s.getAttribute("role"));          // unknown -> least privilege
+                    String role = String.valueOf(s.getAttribute("role"));
                     String path = req.getRequestURI();
                     boolean get = "GET".equals(req.getMethod());
                     int have = rank(role), required = rank(need(path, get));

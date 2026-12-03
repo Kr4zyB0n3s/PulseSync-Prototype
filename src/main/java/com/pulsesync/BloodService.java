@@ -40,7 +40,7 @@ public class BloodService {
             db.execute("create table if not exists banners (id bigserial primary key, title text not null, subtitle text not null default '', "
                     + "theme text not null default 's1', icon text not null default 'heart', image_url text, sort_order int not null default 0, "
                     + "active boolean not null default true, created_at timestamptz not null default now())");
-            if (fresh) {                                    // first run only: start with the four posters that used to be hard-coded
+            if (fresh) {
                 int n = 0;
                 for (Map<String, Object> b : DEFAULT_BANNERS)
                     db.update("insert into banners (title, subtitle, theme, icon, sort_order) values (?,?,?,?,?)", b.get("title"), b.get("subtitle"), b.get("theme"), b.get("icon"), ++n);
@@ -123,7 +123,6 @@ public class BloodService {
 
     private static String nz(String v) { return v == null ? "" : v.trim(); }
 
-    /** Next donor id in the BD-001 style, one above the highest already used. */
     private String nextDonorId() {
         Integer n = db.queryForObject("select coalesce(max(cast(substring(donors_id from '^BD-(\\d+)$') as int)), 0) from donors", Integer.class);
         return "BD-" + String.format("%03d", (n == null ? 0 : n) + 1);
@@ -151,7 +150,7 @@ public class BloodService {
         try {
             List<String> r = db.queryForList("select role from user_roles where lower(email) = lower(?)", String.class, email);
             if (!r.isEmpty()) return r.get(0);
-        } catch (DataAccessException e) { /* table not created yet: fall through */ }
+        } catch (DataAccessException e) {                                      }
         return accountType.equals("staff") || accountType.equals("user") ? accountType : "admin";
     }
 
@@ -262,7 +261,7 @@ public class BloodService {
             double m = h.doubleValue() / 100;
             out.put("bmi", String.format(java.util.Locale.ROOT, "%.1f", w.doubleValue() / (m * m)));
         }
-        try {   // newest row of the medical_history table
+        try {
             List<Map<String, Object>> mh = db.queryForList("select history_details as medical_history, recent_travel, medications as medication from medical_history "
                     + "where donor_id = ? order by recorded_date desc, medical_history_id desc limit 1", id);
             if (!mh.isEmpty()) out.putAll(mh.get(0));

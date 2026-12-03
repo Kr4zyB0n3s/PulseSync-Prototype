@@ -36,7 +36,7 @@ public class SupabaseAuth {
         data.put("organization", organization);
         JsonNode n = post("/auth/v1/signup", Map.of("email", email, "password", password, "data", data));
         JsonNode u = n.has("user") ? n.get("user") : n;
-        JsonNode ids = u.get("identities");            // Supabase returns an empty list when the email is already registered
+        JsonNode ids = u.get("identities");
         if (ids != null && ids.isArray() && ids.size() == 0)
             throw new IllegalArgumentException("An account with this email already exists. Try logging in instead.");
     }
