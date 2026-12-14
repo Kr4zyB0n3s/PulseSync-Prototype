@@ -2,7 +2,8 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Record')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
-<form id="rec" th:action="@{/app/record}" method="post" data-no-enter>
+<form id="rec" th:action="@{/app/record}" method="post" data-no-enter th:attr="data-prefill=${prefill},data-record=@{/app/donors/}">
+<input type="hidden" name="donorId" id="did">
 <div class="pagehead"><h1>Donor Information</h1>
  <div class="acts"><a class="btn light sm" th:href="@{/app/dashboard}">&larr; Back</a><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
   <button class="btn light sm" type="reset">Refresh</button></div></div>
@@ -49,7 +50,21 @@
    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Current or Recent Medication (Optional)<span class="pl">+</span></button><textarea name="medication" class="hidden" aria-label="Current or recent medication"></textarea></div>
    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Vices (Optional)<span class="pl">+</span></button><textarea name="vices" class="hidden" aria-label="Vices"></textarea></div></div></div>
 
+ <div class="field remarks"><label for="rm">Remarks / Notes <span class="opt">(Optional)</span></label><textarea id="rm" name="remarks" rows="5"></textarea></div>
+
  <div id="verdict" class="verdict" role="status" aria-live="polite"><span class="ico"></span><div id="vtext">Fill in the donor details to see if they are eligible.</div></div>
  <div class="end"><button class="btn">Done</button></div>
+
+ <h2 class="post-h">Post-Donation Information</h2>
+ <div class="post">
+  <div class="field"><label for="don">Date of Donation</label><input id="don" name="donationDate" type="date" th:value="${today}" th:max="${today}"></div>
+  <div class="field"><label for="exp">Estimated Expiry</label><input id="exp" name="expiryDate" type="date" th:value="${expiryDefault}"></div>
+  <div class="field"><label for="vol">Blood Volume</label><div class="unit"><input id="vol" name="volume" type="number" min="100" max="600" value="450"><span>mL</span></div></div>
+  <div class="field"><label for="bag">Unit / Bag</label><input id="bag" name="bagNo" maxlength="30" placeholder="Bag number"></div>
+  <div class="field"><label for="dst">Status</label><select id="dst" name="donationStatus" data-pill><option>Complete</option><option>Incomplete</option></select></div>
+  <p class="thanks">One bag of blood can save up to three lives.<br>Thank you for making a difference.</p>
+ </div>
+ <div class="end"><button class="btn">Save</button></div>
 </div></form>
-<div th:replace="~{fragments :: flash}"></div></body></html>
+<div th:replace="~{fragments :: flash}"></div>
+<script th:src="@{/js/features.js(v=1)}" defer></script></body></html>

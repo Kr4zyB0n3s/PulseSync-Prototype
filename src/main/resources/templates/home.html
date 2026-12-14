@@ -2,10 +2,12 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('PulseSync')}"></head>
 <body class="home">
+<link rel="stylesheet" th:href="@{/css/intro.css}">
 <div class="topbar"><a href="#" data-info="about">About</a><a href="#" data-info="faqs">FAQs</a><a href="#" data-info="donate">Donate</a><a href="#" data-info="contact">Contact</a></div>
 <div class="hero"><a th:replace="~{fragments :: logo(@{/})}"></a>
   <h1>Welcome to PulseSync</h1><p>Together, We Keep Life Flowing</p></div>
-<div class="panel" id="search"><h2>How can we help you?</h2>
+<div class="panel" id="search">
+  <button type="button" class="pull" id="pull"><i></i>Swipe up or click to continue</button><h2>How can we help you?</h2>
   <a class="btn light" th:href="@{/login}" data-blood="up">Admin Login</a>
   <p class="ask">Looking for an available Blood Product?</p>
   <div class="combo" id="combo" th:attr="data-stock=@{/stock},data-img=@{/img/redcross.jpg}">
@@ -56,4 +58,4 @@
   <details><summary>Is donor information public?</summary><p>No. Donor records are only visible to signed-in users.</p></details></template>
 <template id="t-donate"><h2>Donate</h2><p>Ready to give blood? Contact your nearest Philippine Red Cross chapter or partner hospital to find out when and where the next donation drive is.</p></template>
 <template id="t-contact"><h2>Contact</h2><p>To register your facility or ask about PulseSync, reach out to your local chapter administrator.</p></template>
-<div th:replace="~{fragments :: flash}"></div></body></html>
+<div th:replace="~{fragments :: flash}"></div><script th:src="@{/js/intro.js}"></script></body></html>

@@ -1,0 +1,13 @@
+body.home.intro{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+body.home{overscroll-behavior-y:none}
+html{overscroll-behavior-y:none}
+.pull{display:flex;flex-direction:column;align-items:center;gap:.6rem;width:100%;margin:-1.4rem 0 1.2rem;padding:.4rem;background:none;border:0;color:inherit;font:700 .8rem Inter,sans-serif;cursor:pointer}
+.intro .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.intro .panel{flex:none;height:6rem;overflow:hidden;padding-top:0;padding-bottom:0;touch-action:none;cursor:pointer}
+.intro .panel>:not(.pull){visibility:hidden}
+.intro .pull{height:100%;justify-content:center;margin:0}
+.pull i{width:3.5rem;height:5px;border-radius:9px;background:currentColor;opacity:.7;animation:nudge 1.6s ease-in-out infinite}
+.panel.rise{animation:rise .65s cubic-bezier(.22,.8,.26,1)}
+@keyframes rise{from{transform:translateY(70vh)}to{transform:none}}
+@keyframes nudge{50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.panel.rise,.pull i{animation:none}}

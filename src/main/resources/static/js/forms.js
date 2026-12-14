@@ -1,13 +1,12 @@
-/* PulseSync form helpers: +63 935 806 5617 phone mask, rounded dropdowns, no Enter-submit on donor forms. */
 (function () {
   "use strict";
 
   function formatPhone(raw, keepPrefix) {
     raw = String(raw || "").trim();
-    if (raw === "" || "+63".indexOf(raw) === 0) return keepPrefix ? "+63" : "";   // "+", "+6", "+63" -> empty
+    if (raw === "" || "+63".indexOf(raw) === 0) return keepPrefix ? "+63" : "";
     var d = raw.replace(/\D/g, "");
-    if (raw.charAt(0) === "+" || d.indexOf("63") === 0) d = d.slice(2);          // drop the country code
-    else if (d.charAt(0) === "0") d = d.slice(1);                                // 0935... -> 935...
+    if (raw.charAt(0) === "+" || d.indexOf("63") === 0) d = d.slice(2);
+    else if (d.charAt(0) === "0") d = d.slice(1);
     d = d.slice(0, 10);
     if (!d) return keepPrefix ? "+63" : "";
     var out = "+63 " + d.slice(0, 3);
@@ -20,10 +19,9 @@
     var next = formatPhone(before, keep);
     if (next === before) return;
     var atEnd = caret === null || caret >= before.length;
-    // digits the person has typed to the left of the caret, not counting the "63" / leading "0" prefix
     var left = before.slice(0, caret || 0), d = left.replace(/\D/g, "");
     var skip = (before.trim().charAt(0) === "+" || before.replace(/\D/g, "").indexOf("63") === 0) ? 2 : (d.charAt(0) === "0" ? 1 : 0);
-    var want = Math.max(0, d.length - skip) + 2;      // +2: the formatted text always starts with "+63"
+    var want = Math.max(0, d.length - skip) + 2;
     inp.value = next;
     if (atEnd) return;
     var n = 0, pos = next.length;
@@ -105,7 +103,7 @@
       else if ((e.key === "Enter" || e.key === " ") && isOpen) { e.preventDefault(); e.stopPropagation(); choose(active); }
       else if (e.key === "Escape" && isOpen) { e.preventDefault(); e.stopPropagation(); closeSel(); }
       else if (e.key === "Tab") closeSel();
-      else if (e.key.length === 1 && /\S/.test(e.key)) {                       // type-ahead: "A", "B", "O"...
+      else if (e.key.length === 1 && /\S/.test(e.key)) {
         var ch = e.key.toLowerCase(), n = items.length ? items : (build(), items);
         for (var s = 1; s <= n.length; s++) { var k = (sel.selectedIndex + s) % n.length; if (n[k].textContent.toLowerCase().indexOf(ch) === 0) { sel.selectedIndex = k; sync(); sel.dispatchEvent(new Event("change", { bubbles: true })); break; } }
       }
@@ -130,7 +128,7 @@
       if (el.tagName === "INPUT") return !/^(hidden|submit|button|reset|checkbox|radio)$/.test(el.type);
       return true;
     });
-    var k = fields.indexOf(t); if (k > -1 && fields[k + 1]) fields[k + 1].focus();   // Enter just moves to the next field
+    var k = fields.indexOf(t); if (k > -1 && fields[k + 1]) fields[k + 1].focus();
   }, true);
 
   document.addEventListener("submit", function (e) {

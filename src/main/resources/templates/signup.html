@@ -9,6 +9,8 @@
    <label><input type="radio" name="as" value="admin" th:checked="${tab == null or tab != 'user'}"><span>Admin</span></label>
    <label><input type="radio" name="as" value="user" th:checked="${tab == 'user'}"><span>User</span></label></div>
   <p class="hint" id="shint"><span data-for="admin">For organizations and healthcare facilities that run the blood bank. Staff accounts are created later by the Admin.</span><span data-for="user" class="hidden">For donors and members who want to check blood availability and keep a profile.</span></p>
+  <div class="field"><label for="first">First Name</label><input id="first" name="firstName" autocomplete="given-name"></div>
+  <div class="field"><label for="last">Last Name</label><input id="last" name="lastName" autocomplete="family-name"></div>
   <div class="field"><label for="fn">Full Name</label><input id="fn" name="fullName" required autocomplete="name"></div>
   <div class="field" id="orgField"><label for="o">Name of the Organization or Healthcare Facility</label><input id="o" name="organization" required></div>
   <div class="field"><label for="e">Email Address</label><input id="e" name="email" type="email" required autocomplete="username"></div>

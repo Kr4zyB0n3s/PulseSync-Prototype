@@ -24,4 +24,34 @@
    <div><span>Collections</span><b th:text="${s.donations_today}">0</b></div>
    <div><span>Deferred</span><b th:text="${t.deferred}">0</b></div></div>
  </aside></div></div>
+<div class="page mb" th:if="${role == 'admin'}">
+ <h2>Manage Banners</h2>
+ <p>Manage what appears on the public PulseSync Welcome Page: upload promotional banners and announce upcoming blood drives.</p>
+ <form class="icard mb-up" th:action="@{/app/banners}" method="post" enctype="multipart/form-data">
+  <h3>Upload New Banner</h3>
+  <input type="hidden" name="active" value="true"><input type="hidden" name="back" value="dashboard">
+  <input name="title" maxlength="60" required placeholder="Banner title" aria-label="Banner title">
+  <input name="image" type="file" accept="image/png,image/jpeg" required aria-label="Upload image">
+  <button class="btn">Add Banner</button>
+  <a th:href="@{/app/banners}">Edit, reorder or delete banners</a></form>
+ <div class="mb-list">
+  <article class="icard" th:each="d : ${drives}">
+   <b th:text="${d.title}">Drive</b>
+   <p th:text="'Date: ' + ${d.date}"></p><p th:text="'Time: ' + ${d.time}"></p><p th:text="'Venue: ' + ${d.venue}"></p>
+   <div class="mb-acts">
+    <form th:action="@{/app/drives/{id}/toggle(id=${d.id})}" method="post"><button class="btn sm" th:classappend="${d.active} ? 'on' : 'ghost'" th:text="${d.active} ? 'Active' : 'Hidden'">Active</button></form>
+    <form th:action="@{/app/drives/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this blood drive?"><button class="btn sm danger">Delete</button></form></div>
+   <details><summary>Edit</summary>
+    <form class="mb-f" th:action="@{/app/drives/{id}/edit(id=${d.id})}" method="post">
+     <input name="title" th:value="${d.title}" required aria-label="Title"><input name="date" type="date" th:value="${d.iso}" required aria-label="Date">
+     <input name="time" th:value="${d.time}" required aria-label="Time"><input name="venue" th:value="${d.venue}" required aria-label="Venue">
+     <button class="btn sm">Save</button></form></details>
+  </article>
+ </div>
+ <details class="icard"><summary>Add a blood drive</summary>
+  <form class="mb-f" th:action="@{/app/drives}" method="post">
+   <input name="title" required placeholder="Title" aria-label="Title"><input name="date" type="date" required aria-label="Date">
+   <input name="time" required placeholder="9:00 AM - 4:00 PM" aria-label="Time"><input name="venue" required placeholder="Venue" aria-label="Venue">
+   <button class="btn sm">Add drive</button></form></details>
+</div>
 <div th:replace="~{fragments :: flash}"></div></body></html>

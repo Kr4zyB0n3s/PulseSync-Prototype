@@ -27,18 +27,18 @@
       if (startX === null) return; sl.classList.remove("drag");
       if (Math.abs(dx) > 40) { go(i + (dx < 0 ? 1 : -1)); restart(); } startX = null;
     });
-    // Trackpad / mouse-wheel swipe: a horizontal two-finger swipe moves one slide per gesture.
+
     var wheelLock = false;
     sl.addEventListener("wheel", function (e) {
       var horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.shiftKey && e.deltaY);
-      if (!horiz) return;                                   // plain vertical scroll still scrolls the page
+      if (!horiz) return;
       e.preventDefault();
       var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       if (wheelLock || Math.abs(d) < 8) return;
       wheelLock = true; go(i + (d > 0 ? 1 : -1)); restart();
-      setTimeout(function () { wheelLock = false; }, 650);  // swallow the momentum tail of the same swipe
+      setTimeout(function () { wheelLock = false; }, 650);
     }, { passive: false });
-    // Keyboard: Left / Right arrow keys (ignored while typing or when a dialog is open).
+
     sl.tabIndex = 0;
     document.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;

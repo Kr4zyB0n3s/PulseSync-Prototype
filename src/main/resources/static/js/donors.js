@@ -8,7 +8,7 @@
 
   function apply(resetPage) {
     var t = q.value.trim().toLowerCase(), s = st.value;
-    shown = rows.filter(function (r) { return (!s || r.dataset.status === s) && (!t || r.textContent.toLowerCase().indexOf(t) > -1); });
+    shown = rows.filter(function (r) { return (!s || r.dataset.status === s || r.dataset.ver === s) && (!t || r.textContent.toLowerCase().indexOf(t) > -1); });
     if (resetPage) page = 0;
     var pages = Math.max(1, Math.ceil(shown.length / PER)); page = Math.min(page, pages - 1);
     rows.forEach(function (r) { r.hidden = true; });
@@ -39,6 +39,15 @@
       '<h4>Donation History</h4>' + (hist ? '<table class="dx-t"><thead><tr><th>Date</th><th>Type</th><th>Units</th></tr></thead><tbody>' + hist + '</tbody></table>' : '<p class="dx-none">No donations recorded yet.</p>');
   }
 
+  function vitals(d) {
+    var ver = d.verification || "For Testing", opt = function (v) { return "<option" + (v === ver ? " selected" : "") + ">" + v + "</option>"; };
+    var cell = function (l, v) { return "<div><small>" + l + "</small><b>" + esc(or(v)) + "</b></div>"; };
+    return '<form class="vf" method="post" action="' + root.dataset.record + encodeURIComponent(d.id) + '/verify"><label>Verification <select name="status" onchange="this.form.submit()">' + opt("Verified") + opt("For Testing") + '</select></label></form>' +
+      '<p>' + chk(d.valid_id, "Valid ID") + " " + chk(d.consent, "Consent Form") + '</p><h4>Eligibility &amp; Vitals</h4><div class="dx">' +
+      cell("Blood Pressure", d.bp_systolic ? d.bp_systolic + "/" + d.bp_diastolic + " mmHg" : null) + cell("Pulse", d.pulse_rate ? d.pulse_rate + " bpm" : null) +
+      cell("Body Mass Index", d.bmi ? d.bmi + " (" + bmiLabel(d.bmi) + ")" : null) + cell("Hemoglobin", d.hemoglobin ? d.hemoglobin + " g/L" : null) + "</div>";
+  }
+
   function show(d) {
     cur = d;
     var ini = (d.full_name || "?").split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
@@ -50,9 +59,10 @@
       '<div class="pi-g"><div><small>' + esc(d.full_name) + '</small><b>' + esc(d.code) + '</b></div><div><small>Age</small><b>' + esc(or(d.age != null ? d.age : d.age_recorded)) + '</b></div><div><small>Sex</small><b>' + esc(or(d.sex)) + '</b></div><div><small>Type</small><b>' + esc(or(d.blood_type)) + '</b></div>' +
       '<div class="w2"><small>Date of Birth</small><b>' + esc(dob(d.birth_date)) + '</b></div></div></div>' +
       '<p class="ln"><b>&#9906;</b> <span>Address: ' + esc(or(d.address)) + '</span></p><p class="ln"><b>&#9990;</b> <span>Contact: ' + esc(or(d.contact)) + '</span></p>' +
-      '<h4>Health Notes</h4><dl class="hn"><dt>Medical History:</dt><dd>' + esc(or(d.medical_history, "None Reported")) + '</dd><dt>Recent Travel (30 Days):</dt><dd>' + esc(or(d.recent_travel, "None")) + '</dd><dt>Medication:</dt><dd>' + esc(or(d.medication, "None")) + '</dd></dl>' +
+      vitals(d) +
+      '<h4>Health Notes</h4><dl class="hn"><dt>Medical History:</dt><dd>' + esc(or(d.medical_history, "None Reported")) + '</dd><dt>Recent Travel (30 Days):</dt><dd>' + esc(or(d.recent_travel, "None")) + '</dd><dt>Medication:</dt><dd>' + esc(or(d.medication, "None")) + '</dd><dt>Vices:</dt><dd>' + esc(or(d.vices, "None")) + '</dd><dt>Remarks:</dt><dd>' + esc(or(d.remarks, "None")) + '</dd></dl>' +
       extra(d) +
-      '<div class="ra"><button type="button" class="pbtn" id="edit">Edit Record</button>' + del + '</div>';
+      '<div class="ra"><button type="button" class="pbtn" id="edit">Edit Record</button><a class="pbtn" href="' + root.dataset.record.replace(/donors\/$/, "record") + '?donor=' + encodeURIComponent(d.id) + '">Add Record</a>' + del + '</div>';
     document.getElementById("edit").addEventListener("click", edit);
   }
 
@@ -66,6 +76,10 @@
       '<div class="field"><label>Sex<select name="sex" data-pill>' + opts(["Male", "Female"], d.sex) + '</select></label></div>' + f("address", "Address", d.address) +
       f("height", "Height (cm)", d.height, "number", 'step="0.1" min="30" max="260"') + f("weight", "Weight (kg)", d.weight, "number", 'step="0.1" min="5" max="400"') + f("temperature", "Temperature (\u00B0C)", d.temperature, "number", 'step="0.1" min="30" max="45"') +
       f("medical_history", "Medical history", d.medical_history) + f("recent_travel", "Recent travel (30 days)", d.recent_travel) + f("medication", "Medication", d.medication) +
+      f("vices", "Vices", d.vices) + f("remarks", "Remarks / Notes", d.remarks) + f("bp_systolic", "Systolic BP", d.bp_systolic, "number") + f("bp_diastolic", "Diastolic BP", d.bp_diastolic, "number") +
+      f("pulse_rate", "Pulse rate", d.pulse_rate, "number") + f("hemoglobin", "Hemoglobin (g/L)", d.hemoglobin, "number", 'step="0.1"') +
+      '<div class="field"><label>Valid ID<select name="valid_id">' + opts(["Yes", "No"], d.valid_id ? "Yes" : "No") + '</select></label></div>' +
+      '<div class="field"><label>Consent form<select name="consent">' + opts(["Yes", "No"], d.consent ? "Yes" : "No") + '</select></label></div>' +
       '</div><div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save changes</button></div></form>';
     var m = document.createElement("div"); m.className = "modal-back srv"; m.innerHTML = '<div class="modal edm" role="dialog" aria-modal="true">' + html + '</div>';
     document.body.appendChild(m); if (window.PSForms) PSForms.enhance(m); var first = m.querySelector("input"); if (first) first.focus();

@@ -8,7 +8,8 @@
   <form th:action="@{/login}" method="post" id="lf">
    <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" placeholder="you@facility.org" required autocomplete="username"></div>
    <div class="field" style="margin-bottom:.3rem"><label for="pw">Password</label><input id="pw" name="password" type="password" required autocomplete="current-password"></div>
-   <a class="fgt" th:href="@{/forgot}">Forgot Password?</a>
+   <div class="remrow"><label class="check"><input type="checkbox" name="remember" value="true"> Keep me logged in on this device</label>
+   <a class="fgt" th:href="@{/forgot}">Forgot Password?</a></div>
    <div th:replace="~{fragments :: notice(${error})}"></div>
    <button class="btn full" id="go" data-blood="burst">Login</button></form>
   <p class="alt">Don't have an account? <a th:href="@{/signup}">Sign up</a></p></div>

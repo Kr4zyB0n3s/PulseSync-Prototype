@@ -33,6 +33,17 @@
    <div class="field"><label for="ac">Action</label><select id="ac" name="action"><option value="dispatch">Dispatch (leaves stock)</option><option value="reserve">Reserve / quarantine</option><option value="release">Release reserved</option></select></div>
    <div class="field"><label for="au">Units</label><input id="au" name="units" type="number" min="1" max="1000" value="1" required></div>
    <button class="btn">Apply</button></form></section>
+ <section class="udir" th:if="${role == 'staff' or role == 'admin'}" th:attr="data-url=@{/app/inventory/unit/}">
+  <div><h2>Blood Unit Directory</h2>
+   <div class="ud-f"><input id="uq" type="search" placeholder="Search Unit" aria-label="Search unit or donor ID">
+    <label>Filter by Type <select id="ut"><option value="">All</option><option th:each="t : ${types}" th:text="${t}"></option></select></label></div>
+   <p class="ud-c" id="uc"></p>
+   <div class="ud-h"><span>Unit ID</span><span>Donor ID</span><span>Type</span><span>Status</span></div>
+   <div id="ul"></div>
+   <div class="ud-pg"><button type="button" id="up" aria-label="Previous page">&#8249;</button><span id="upn"></span><button type="button" id="un" aria-label="Next page">&#8250;</button></div></div>
+  <div class="icard" id="ud"><p>No blood unit selected.</p></div>
+ </section>
 </div>
 <div th:replace="~{fragments :: flash}"></div>
-<script th:src="@{/js/inventory.js(v=10)}" defer></script></body></html>
+<script th:src="@{/js/inventory.js(v=10)}" defer></script><script th:inline="javascript">window.PS_UNITS = /*[[${units}]]*/ [];</script>
+<script th:src="@{/js/features.js(v=1)}" defer></script></body></html>

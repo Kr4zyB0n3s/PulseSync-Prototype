@@ -26,7 +26,7 @@
    </div>
   </section>
 
-  <form class="bn-form" id="bnForm" th:action="@{/app/banners}" method="post" data-no-enter>
+  <form class="bn-form" id="bnForm" th:action="@{/app/banners}" method="post" enctype="multipart/form-data" data-no-enter>
    <h2 id="bnHead">Add a banner</h2>
    <div class="field"><label for="bt1">Title</label><input id="bt1" name="title" maxlength="60" required></div>
    <div class="field"><label for="bs1">Subtitle <span class="opt">(Optional)</span></label><input id="bs1" name="subtitle" maxlength="120"></div>
@@ -39,6 +39,7 @@
    <div class="field"><label for="bi1">Icon</label>
     <select id="bi1" name="icon" data-pill><option value="heart">Heart</option><option value="drop">Blood drop</option><option value="cross">Cross</option></select></div>
    <div class="field"><label for="bg1">Background image link <span class="opt">(Optional)</span></label><input id="bg1" name="imageUrl" type="text" inputmode="url" placeholder="https://..."></div>
+   <div class="field"><label for="bu1">Or upload an image <span class="opt">(.png, .jpg, max 2 MB)</span></label><input id="bu1" name="image" type="file" accept="image/png,image/jpeg"></div>
    <label class="check"><input type="checkbox" name="active" value="true" id="ba1" checked> Show on the home page</label>
    <div class="btns" style="margin-top:1rem"><button type="button" class="btn ghost" id="bnCancel" hidden>Cancel edit</button><button class="btn" id="bnSave">Add banner</button></div>
   </form>
