@@ -60,8 +60,7 @@
       '<div class="w2"><small>Date of Birth</small><b>' + esc(dob(d.birth_date)) + '</b></div></div></div>' +
       '<p class="ln"><b>&#9906;</b> <span>Address: ' + esc(or(d.address)) + '</span></p><p class="ln"><b>&#9990;</b> <span>Contact: ' + esc(or(d.contact)) + '</span></p>' +
       vitals(d) +
-      '<h4>Health Notes</h4><dl class="hn"><dt>Medical History:</dt><dd>' + esc(or(d.medical_history, "None Reported")) + '</dd><dt>Recent Travel (30 Days):</dt><dd>' + esc(or(d.recent_travel, "None")) + '</dd><dt>Medication:</dt><dd>' + esc(or(d.medication, "None")) + '</dd><dt>Vices:</dt><dd>' + esc(or(d.vices, "None")) + '</dd><dt>Remarks:</dt><dd>' + esc(or(d.remarks, "None")) + '</dd></dl>' +
-      extra(d) +
+      '<h4>Health Notes</h4><dl class="hn"><dt>Medical History:</dt><dd>' + esc(or(d.medical_history, "None Reported")) + '</dd><dt>Recent Travel (30 Days):</dt><dd>' + esc(or(d.recent_travel, "None")) + '</dd><dt>Medication:</dt><dd>' + esc(or(d.medication, "None")) + '</dd><dt>Vices:</dt><dd>' + esc(or(d.vices, "None")) + '</dd></dl>' +
       '<div class="ra"><button type="button" class="pbtn" id="edit">Edit Record</button><a class="pbtn" href="' + root.dataset.record.replace(/donors\/$/, "record") + '?donor=' + encodeURIComponent(d.id) + '">Add Record</a>' + del + '</div>';
     document.getElementById("edit").addEventListener("click", edit);
   }

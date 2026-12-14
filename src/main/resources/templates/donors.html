@@ -19,27 +19,7 @@
   <section class="dm-r" id="rec" aria-live="polite"><p class="pick">Select a donor to see their record.</p></section>
  </div>
 
- <details class="addbox"><summary>Add a donor</summary>
-  <form class="addrow" th:action="@{/app/donors}" method="post" data-no-enter>
-   <div class="field"><label for="n">First name</label><input id="n" name="firstName" required></div>
-   <div class="field"><label for="n2">Middle name <span class="opt">(Optional)</span></label><input id="n2" name="middleName"></div>
-   <div class="field"><label for="n3">Last name</label><input id="n3" name="lastName" required></div>
-   <div class="field"><label for="t">Blood type</label><select id="t" name="type" data-pill><option th:each="t : ${types}" th:text="${t}"></option></select></div>
-   <div class="field"><label for="c">Contact</label><input id="c" name="contact" data-phone></div>
-   <div class="field"><label for="sx">Sex</label><select id="sx" name="sex" required data-pill><option>Male</option><option>Female</option></select></div>
-   <div class="field"><label for="bd">Date of birth</label><input id="bd" name="birthDate" type="date" required></div>
-   <div class="field"><label for="ad">Address</label><input id="ad" name="address" required></div>
-   <div class="btns"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn">Add donor</button></div></form></details>
 
- <th:block th:if="${role == 'admin'}">
-  <h2>Staff accounts</h2>
-  <p class="hint">Staff can record donations and manage donors, but cannot delete donors or create accounts.</p>
-  <form class="addrow staff" th:action="@{/app/staff}" method="post">
-   <div class="field"><label for="se">Staff email</label><input id="se" name="email" type="email" required autocomplete="off"></div>
-   <div class="field"><label for="sp">Temporary password</label><input id="sp" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
-   <div class="btns"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn">Create staff account</button></div></form>
-  <div class="tw" th:if="${!#lists.isEmpty(staff)}"><table><thead><tr><th>Staff email</th></tr></thead><tbody>
-   <tr th:each="u : ${staff}"><td th:text="${u.email}"></td></tr></tbody></table></div></th:block>
 </div><div th:replace="~{fragments :: flash}"></div>
 <script th:inline="javascript">window.PS_TYPES = /*[[${types}]]*/ [];</script>
 <script th:src="@{/js/donors.js(v=14)}" defer></script></body></html>

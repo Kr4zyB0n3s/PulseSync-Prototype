@@ -55,6 +55,10 @@
     var l2 = node("label", "Dispatch Destination / Remarks"), r = node("input"); r.name = "remarks"; r.value = u.remarks; r.maxLength = 200; r.placeholder = "e.g. Released to hospital or remarks";
     l1.appendChild(sel); l2.appendChild(r); f.appendChild(l1); f.appendChild(l2); f.appendChild(node("button", "Save Changes", "btn full"));
     detail.appendChild(f);
+    if (dir.dataset.role === "admin") {
+      var df = node("form", null, "ud-del"); df.method = "post"; df.action = dir.dataset.url + u.id + "/delete"; df.dataset.confirm = "Delete blood unit " + u.code + "? This cannot be undone.";
+      df.appendChild(node("button", "Delete Unit", "btn danger full")); detail.appendChild(df);
+    }
   }
   q.addEventListener("input", function () { page = 0; draw(); }); type.addEventListener("change", function () { page = 0; draw(); });
   document.getElementById("up").addEventListener("click", function () { page--; draw(); });

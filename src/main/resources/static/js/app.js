@@ -80,9 +80,16 @@ if (rec && document.getElementById("rows")) {
     prev.querySelectorAll("input,select").forEach(i => i.required = false);
     row.querySelectorAll("input").forEach(i => { if (!i.classList.contains("atn")) i.value = ""; });
     row.querySelector(".atn").value = rows.children.length + 1;
-    rows.appendChild(row);
+    rows.appendChild(row); renum();
     row.querySelector(".sys").required = row.querySelector(".dia").required = row.querySelector(".pul").required = true;
     row.querySelector(".sys").focus(); evaluate();
+  });
+  const renum = () => { rows.classList.toggle("multi", rows.children.length > 1); [...rows.children].forEach((r, i) => { r.querySelector(".atn").value = i + 1; }); };
+  rows.addEventListener("click", e => {
+    const b = e.target.closest(".att-x"); if (!b || rows.children.length < 2) return;
+    b.closest(".att-r").remove();
+    last().querySelectorAll(".sys,.dia,.pul").forEach(i => i.required = true);
+    renum(); evaluate();
   });
   rec.addEventListener("submit", () => {
     [...rows.children].slice(0, -1).forEach(r => r.querySelectorAll("input,select").forEach(i => i.disabled = true));
@@ -91,6 +98,7 @@ if (rec && document.getElementById("rows")) {
   rec.addEventListener("input", () => { bmi(); evaluate(); }); rec.addEventListener("change", evaluate);
   rec.addEventListener("reset", () => setTimeout(() => {
     while (rows.children.length > 1) rows.removeChild(rows.lastElementChild);
+    rows.classList.remove("multi");
     rows.firstElementChild.querySelectorAll(".sys,.dia,.pul").forEach(i => i.required = true);
     bmi(); evaluate();
     document.querySelectorAll(".xp textarea").forEach(a => a.classList.add("hidden"));
@@ -143,14 +151,6 @@ const sf = document.getElementById("sf");
 if (sf) {
   const first = document.getElementById("first"), last = document.getElementById("last");
   [first, last].forEach(i => i.addEventListener("input", () => { document.getElementById("fn").value = (first.value.trim() + " " + last.value.trim()).trim(); }));
-  const sync = () => {
-    let on = sf.querySelector("input[name=as]:checked"); if (!on) { on = sf.querySelector("input[name=as]"); on.checked = true; }
-    const admin = on.value === "admin", org = document.getElementById("orgField");
-    org.classList.toggle("hidden", !admin);
-    org.querySelector("input").disabled = !admin; org.querySelector("input").required = admin;
-    sf.querySelectorAll("[data-for]").forEach(x => x.classList.toggle("hidden", x.dataset.for !== on.value));
-  };
-  sf.addEventListener("change", sync); sync();
 }
 
 

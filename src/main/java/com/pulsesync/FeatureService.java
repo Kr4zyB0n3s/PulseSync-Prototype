@@ -33,7 +33,7 @@ public class FeatureService {
                 db.execute("alter table donors add column if not exists " + c);
         } catch (DataAccessException e) { LOG.warn("Could not add donor columns: {}", e.getMessage()); }
         try {
-            boolean fresh = Boolean.TRUE.equals(db.queryForObject("select to_regclass('public.blood_units') is null", Boolean.class));
+            boolean fresh = Boolean.TRUE.equals(db.queryForObject("select to_regclass('public.blood_unit') is null", Boolean.class));
             db.execute("create table if not exists blood_units (id bigserial primary key, donor_id text, blood_type text not null, "
                     + "volume_ml int not null default 450, bag_no text, collected_on date not null, expires_on date not null, "
                     + "status text not null default 'Available', remarks text)");
@@ -93,6 +93,18 @@ public class FeatureService {
             if (status.equals("Dispatched")) db.update("insert into dispatches (blood_type, units) values (?, 1)", type);
         }
         db.update("update blood_units set status = ?, remarks = ? where id = ?", status, remarks, id);
+        return null;
+    }
+
+    @Transactional
+    public String deleteUnit(long id) {
+        List<Map<String, Object>> r = db.queryForList("select status, blood_type from blood_units where id = ? for update", id);
+        if (r.isEmpty()) return "That blood unit no longer exists.";
+        String status = (String) r.get(0).get("status"), type = (String) r.get(0).get("blood_type");
+        if (inStock(status))
+            db.update("update blood_inventory set units = greatest(units - 1, 0), reserved = least(greatest(coalesce(reserved,0) - ?, 0), greatest(units - 1, 0)) where blood_type = ?",
+                    status.equals("Reserved") ? 1 : 0, type);
+        db.update("delete from blood_units where id = ?", id);
         return null;
     }
 

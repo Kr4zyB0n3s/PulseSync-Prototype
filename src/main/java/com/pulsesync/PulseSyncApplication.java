@@ -45,7 +45,7 @@ public class PulseSyncApplication {
 
         private static String need(String path, boolean get) {
             if (get && (path.equals("/app/dashboard") || path.equals("/app/inventory"))) return "any";
-            if (path.equals("/app/staff") || path.startsWith("/app/banners") || path.startsWith("/app/drives") || (path.startsWith("/app/donors/") && path.endsWith("/delete"))) return "admin";
+            if (path.equals("/app/staff") || path.startsWith("/app/banners") || path.startsWith("/app/drives") || (path.startsWith("/app/donors/") && path.endsWith("/delete")) || (path.startsWith("/app/inventory/unit/") && path.endsWith("/delete"))) return "admin";
             if (path.equals("/app/profile")) return "member";
             return "staff";
         }

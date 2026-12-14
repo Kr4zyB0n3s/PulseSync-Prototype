@@ -5,16 +5,13 @@
  <div class="head"><a class="back" th:href="@{/login}" data-blood="burst">&larr; Back</a><h1>Sign Up</h1><span></span></div>
  <form th:action="@{/signup}" method="post" id="sf">
   <div class="fields">
-  <div class="seg" role="radiogroup" aria-label="Create account as">
-   <label><input type="radio" name="as" value="admin" th:checked="${tab == null or tab != 'user'}"><span>Admin</span></label>
-   <label><input type="radio" name="as" value="user" th:checked="${tab == 'user'}"><span>User</span></label></div>
-  <p class="hint" id="shint"><span data-for="admin">For organizations and healthcare facilities that run the blood bank. Staff accounts are created later by the Admin.</span><span data-for="user" class="hidden">For donors and members who want to check blood availability and keep a profile.</span></p>
-  <div class="field"><label for="first">First Name</label><input id="first" name="firstName" autocomplete="given-name"></div>
-  <div class="field"><label for="last">Last Name</label><input id="last" name="lastName" autocomplete="family-name"></div>
-  <div class="field"><label for="fn">Full Name</label><input id="fn" name="fullName" required autocomplete="name"></div>
+  <input type="hidden" name="as" value="admin">
+  <div class="field"><label for="first">First Name</label><input id="first" name="firstName" required autocomplete="given-name"></div>
+  <div class="field"><label for="last">Last Name</label><input id="last" name="lastName" required autocomplete="family-name"></div>
+  <input type="hidden" id="fn" name="fullName">
   <div class="field" id="orgField"><label for="o">Name of the Organization or Healthcare Facility</label><input id="o" name="organization" required></div>
   <div class="field"><label for="e">Email Address</label><input id="e" name="email" type="email" required autocomplete="username"></div>
-  <div class="field"><label for="p">Password</label><input id="p" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
+  <div class="field"><label for="p">Admin Password</label><input id="p" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
   <div class="field"><label for="c">Confirm Password</label><input id="c" name="confirm" type="password" required autocomplete="new-password"></div>
   </div>
   <div class="terms"><h3 style="font-size:.72rem;margin-top:1.4rem">TERMS AND CONDITION</h3>
@@ -39,7 +36,7 @@
    <h3>5. Limitation of Liability</h3>
    <p>To the maximum extent permitted under Philippine law, <b>PulseSync</b> shall not be liable for any indirect, incidental, or consequential damages resulting from data entry errors made by users, unexpected network service disruptions, or unauthorized data access resulting from account holder negligence.</p></div>
   <div class="agree">
-  <label class="check"><input type="checkbox" required><span data-for="admin">I represent an authorized healthcare facility and agree to PulseSync's Terms and Conditions and <b>Privacy Policy</b>. In compliance with the <b>Philippine Data Privacy Act</b>.</span><span data-for="user" class="hidden">I agree to PulseSync's Terms and Conditions and <b>Privacy Policy</b>. In compliance with the <b>Philippine Data Privacy Act</b>.</span></label>
+  <label class="check"><input type="checkbox" required><span>I represent an authorized healthcare facility and agree to PulseSync's Terms and Conditions and <b>Privacy Policy</b>. In compliance with the <b>Philippine Data Privacy Act</b>.</span></label>
   <div th:replace="~{fragments :: notice(${error})}"></div>
-  <div class="actions"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn go" data-blood="burst">Sign Up</button></div></div></form></div></div>
+  <div class="actions"><button class="btn go" data-blood="burst">Sign Up</button></div></div></form></div></div>
 <div th:replace="~{fragments :: flash}"></div></body></html>

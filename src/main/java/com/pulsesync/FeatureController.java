@@ -29,6 +29,15 @@ public class FeatureController {
         return "redirect:/app/inventory";
     }
 
+    @PostMapping("/app/inventory/unit/{id}/delete")
+    public String deleteUnit(@PathVariable long id, RedirectAttributes ra) {
+        try {
+            String err = features.deleteUnit(id);
+            ra.addFlashAttribute(err == null ? "msg" : "warn", err == null ? "Blood unit deleted" : err);
+        } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not delete the unit: " + e.getMostSpecificCause().getMessage()); }
+        return "redirect:/app/inventory";
+    }
+
     @PostMapping("/app/donors/{id}/verify")
     public String verify(@PathVariable String id, @RequestParam String status, RedirectAttributes ra) {
         if (!status.equals("Verified") && !status.equals("For Testing")) { ra.addFlashAttribute("warn", "Choose a valid status."); return "redirect:/app/donors"; }

@@ -5,7 +5,7 @@
 <form id="rec" th:action="@{/app/record}" method="post" data-no-enter th:attr="data-prefill=${prefill},data-record=@{/app/donors/}">
 <input type="hidden" name="donorId" id="did">
 <div class="pagehead"><h1>Donor Information</h1>
- <div class="acts"><a class="btn light sm" th:href="@{/app/dashboard}">&larr; Back</a><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
+ <div class="acts"><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
   <button class="btn light sm" type="reset">Refresh</button></div></div>
 <div class="sheet">
  <div class="cols">
@@ -15,25 +15,26 @@
    <div class="field"><label for="ln">Last Name</label><input id="ln" name="lastName" required></div>
    <div class="field"><label for="ct">Contact</label><input id="ct" name="contact" value="+63" inputmode="tel" data-phone="keep"></div></div>
   <div>
+   <div class="field"><label for="dd">Date of Birth</label>
+    <input type="hidden" id="bd" name="birthDate"><div class="dob"><input id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><input id="mm" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month"><input id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"></div></div>
    <div class="trio">
     <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" required></div>
     <div class="field"><label for="sex">Sex</label><select id="sex" name="sex" required data-pill><option value="">&ndash;</option><option>Male</option><option>Female</option></select></div>
     <div class="field"><label for="bt">Blood Type</label><select id="bt" name="bloodType" required data-pill><option value="">&ndash;</option><option th:each="t : ${types}" th:text="${t}"></option></select></div></div>
    <div class="field"><label for="ad">Address</label><input id="ad" name="address" required></div>
-   <div class="field"><label for="dd">Date of Birth</label>
-    <input type="hidden" id="bd" name="birthDate"><div class="dob"><input id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><input id="mm" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month"><input id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"></div></div></div></div>
+</div></div>
 
  <h2>Eligibility Check</h2>
  <div class="attwrap">
   <div class="att"><div class="att-in">
-   <div class="att-h"><span>Systolic BP</span><span>Diastolic BP</span><span>Pulse Rate</span><span>Arm</span><span>Time</span><span>Attempt #</span></div>
+   <div class="att-h"><span>Systolic BP</span><span>Diastolic BP</span><span>Pulse Rate</span><span>Arm</span><span>Time</span><span>Attempt #</span><span></span></div>
    <div id="rows"><div class="att-r">
     <input class="sys" name="systolic" type="number" min="40" max="260" required aria-label="Systolic BP">
     <input class="dia" name="diastolic" type="number" min="20" max="160" required aria-label="Diastolic BP">
     <input class="pul" name="pulse" type="number" min="20" max="220" required aria-label="Pulse rate">
     <select name="arm" aria-label="Arm"><option>Left</option><option>Right</option></select>
     <input name="time" type="time" aria-label="Time">
-    <input class="atn" name="attempt" type="number" value="1" readonly aria-label="Attempt number"></div></div></div></div>
+    <input class="atn" name="attempt" type="number" value="1" readonly aria-label="Attempt number"><button type="button" class="att-x" aria-label="Remove this entry">Remove</button></div></div></div></div>
   <button type="button" class="plus" id="addAtt" aria-label="Add another attempt">+</button></div>
 
  <div class="cols lower">
@@ -53,7 +54,7 @@
  <div class="field remarks"><label for="rm">Remarks / Notes <span class="opt">(Optional)</span></label><textarea id="rm" name="remarks" rows="5"></textarea></div>
 
  <div id="verdict" class="verdict" role="status" aria-live="polite"><span class="ico"></span><div id="vtext">Fill in the donor details to see if they are eligible.</div></div>
- <div class="end"><button class="btn">Done</button></div>
+ <div class="end"><button class="btn">Save</button></div>
 
  <h2 class="post-h">Post-Donation Information</h2>
  <div class="post">

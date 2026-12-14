@@ -21,19 +21,13 @@
     <ul class="leg"><li><i class="k1"></i><b th:text="${availPct} + '%'">55%</b><small>Available</small></li><li><i class="k2"></i><b th:text="${resPct} + '%'">45%</b><small>Reserved/<br>Quarantined</small></li></ul></div></section>
 
   <section class="icard sl"><h2>Stock Levels</h2>
-   <div class="lv" th:each="l : ${levels}"><span th:text="${l.type}">A+</span><div class="bar"><i th:style="'width:' + ${l.pct} + '%'"></i></div><small th:text="${l.units} + ' / 200'">0 / 200</small></div></section>
- </div>
-
+   <div class="lv" th:each="l : ${levels}"><span th:text="${l.type}">A+</span><div class="bar"><i th:style="'width:' + ${l.pct} + '%'"></i></div><small th:title="${l.units} + ' units in stock'">200 Units</small></div></section>
  <section class="icard dv"><h2>Donations vs Dispatched (Last 6 Months)</h2>
   <div id="trend" th:attr="data-pts=${chart}"></div></section>
+ </div>
 
- <section class="icard adj" th:if="${role == 'staff' or role == 'admin'}"><h2>Update Stock</h2>
-  <form class="adj-f" th:action="@{/app/inventory/stock}" method="post">
-   <div class="field"><label for="at">Blood type</label><select id="at" name="type"><option th:each="t : ${types}" th:text="${t}"></option></select></div>
-   <div class="field"><label for="ac">Action</label><select id="ac" name="action"><option value="dispatch">Dispatch (leaves stock)</option><option value="reserve">Reserve / quarantine</option><option value="release">Release reserved</option></select></div>
-   <div class="field"><label for="au">Units</label><input id="au" name="units" type="number" min="1" max="1000" value="1" required></div>
-   <button class="btn">Apply</button></form></section>
- <section class="udir" th:if="${role == 'staff' or role == 'admin'}" th:attr="data-url=@{/app/inventory/unit/}">
+
+ <section class="udir" th:if="${role == 'staff' or role == 'admin'}" th:attr="data-url=@{/app/inventory/unit/},data-role=${role}">
   <div><h2>Blood Unit Directory</h2>
    <div class="ud-f"><input id="uq" type="search" placeholder="Search Unit" aria-label="Search unit or donor ID">
     <label>Filter by Type <select id="ut"><option value="">All</option><option th:each="t : ${types}" th:text="${t}"></option></select></label></div>

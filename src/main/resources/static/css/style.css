@@ -542,3 +542,29 @@ body.home{min-height:100vh;display:flex;flex-direction:column;background:var(--c
 .inst a{color:inherit}
 @media(max-width:800px){.udir{grid-template-columns:1fr}}
 a.pbtn{text-decoration:none;display:inline-block;text-align:center}
+
+/* design-match additions */
+.bar .navback{white-space:nowrap}
+.back-btn{position:absolute;top:1.2rem;left:1.4rem}
+.upl{cursor:pointer}.upname{flex:1;min-width:8rem}
+.mb-acts{display:flex;align-items:center;gap:.5rem;margin-top:.5rem}
+.mb-acts .iconbtn.sm{width:1.8rem;height:1.8rem;font-size:.9rem}
+.tgl{border:0;cursor:pointer;font:700 .7rem Inter,sans-serif;padding:.25rem .8rem;border-radius:999px;background:#9a8f85;color:#fff}.tgl.on{background:#2e9e3f}
+.mb-f.hidden{display:none}
+
+/* record page: bigger Valid ID / Consent / Remarks, remove-entry button */
+.lower .check{font-size:1rem;gap:.7rem;margin:.7rem 0;font-weight:600}.lower .check input{width:1.15rem;height:1.15rem;margin-top:.1rem}
+.field.remarks>label{font-size:1rem;font-weight:700}.field.remarks .opt{font-size:.9rem}
+.att-h,.att-r{grid-template-columns:repeat(6,1fr) 5.2rem}.att-in{min-width:40rem}.mobile .att-in{min-width:36rem}
+.att-r>.att-x{visibility:hidden;background:transparent;color:var(--red);font:700 .75rem Inter,"Segoe UI",sans-serif;cursor:pointer}
+.multi .att-r>.att-x{visibility:visible}.att-r>.att-x:hover{background:rgba(200,0,0,.08)}
+/* blood inventory: follow Figma layout */
+.inv-row{grid-template-areas:"tdr sd sl" "dv dv sl"}.inv-row .tdr{grid-area:tdr}.inv-row .sd{grid-area:sd}.inv-row .sl{grid-area:sl}.inv-row .dv{grid-area:dv}
+.icard.sl{display:flex;flex-direction:column}.icard.sl .lv{flex:1;font-size:.88rem}.icard.sl .bar{height:.5rem}.icard.sl small{font-size:.74rem;white-space:nowrap}
+.dv .lg{justify-content:flex-start;margin:0 0 .4rem}.dv .hit{fill:transparent}.dv .ln{stroke-width:2}
+@media (max-width:900px){.inv-row{grid-template-areas:"tdr" "sd" "sl" "dv"}}
+.mobile .inv-row{grid-template-areas:"tdr" "sd" "sl" "dv"}.ud-del{margin-top:.6rem}
+/* manage donors: larger donor information */
+.dm-r .rh,.dm-r h4{font-size:1.05rem}.dm-r small,.pi-g small,.dx small{font-size:.74rem}.dm-r b{font-size:.95rem}
+.dm-r .ln{font-size:.85rem}.dm-r .ln b{font-size:1rem}.hn{font-size:.88rem}.ck{font-size:.82rem}.ck i{width:1rem;height:1rem;font-size:.7rem}
+.dx-t{font-size:.82rem}.av{width:3.2rem;height:3.2rem;font-size:.95rem}.vf label{font-size:.85rem}

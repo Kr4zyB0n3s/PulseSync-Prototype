@@ -26,32 +26,27 @@
  </aside></div></div>
 <div class="page mb" th:if="${role == 'admin'}">
  <h2>Manage Banners</h2>
- <p>Manage what appears on the public PulseSync Welcome Page: upload promotional banners and announce upcoming blood drives.</p>
- <form class="icard mb-up" th:action="@{/app/banners}" method="post" enctype="multipart/form-data">
+ <p>Manage the promotional banners displayed on the public <b>PulseSync Welcome Page</b> carousel. Use this section to announce upcoming bloodletting drives, urgent blood type appeals, or health advisories in Cagayan de Oro.</p>
+ <form class="icard mb-up" th:action="@{/app/banners}" method="post" enctype="multipart/form-data" id="bnUp">
   <h3>Upload New Banner</h3>
-  <input type="hidden" name="active" value="true"><input type="hidden" name="back" value="dashboard">
-  <input name="title" maxlength="60" required placeholder="Banner title" aria-label="Banner title">
-  <input name="image" type="file" accept="image/png,image/jpeg" required aria-label="Upload image">
-  <button class="btn">Add Banner</button>
-  <a th:href="@{/app/banners}">Edit, reorder or delete banners</a></form>
+  <input type="hidden" name="active" value="true"><input type="hidden" name="back" value="dashboard"><input type="hidden" name="title" id="bnTitle" value="Banner">
+  <label class="btn light sm upl">Upload Image...<input name="image" id="bnFile" type="file" accept="image/png,image/jpeg" required hidden></label>
+  <input id="bnName" class="upname" readonly placeholder=".png, .jpg" aria-label="Selected image">
+  <button class="btn sm">Add Banner</button></form>
  <div class="mb-list">
   <article class="icard" th:each="d : ${drives}">
    <b th:text="${d.title}">Drive</b>
    <p th:text="'Date: ' + ${d.date}"></p><p th:text="'Time: ' + ${d.time}"></p><p th:text="'Venue: ' + ${d.venue}"></p>
    <div class="mb-acts">
-    <form th:action="@{/app/drives/{id}/toggle(id=${d.id})}" method="post"><button class="btn sm" th:classappend="${d.active} ? 'on' : 'ghost'" th:text="${d.active} ? 'Active' : 'Hidden'">Active</button></form>
-    <form th:action="@{/app/drives/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this blood drive?"><button class="btn sm danger">Delete</button></form></div>
-   <details><summary>Edit</summary>
-    <form class="mb-f" th:action="@{/app/drives/{id}/edit(id=${d.id})}" method="post">
-     <input name="title" th:value="${d.title}" required aria-label="Title"><input name="date" type="date" th:value="${d.iso}" required aria-label="Date">
-     <input name="time" th:value="${d.time}" required aria-label="Time"><input name="venue" th:value="${d.venue}" required aria-label="Venue">
-     <button class="btn sm">Save</button></form></details>
+    <form th:action="@{/app/drives/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this blood drive?"><button class="iconbtn sm" title="Delete" aria-label="Delete">&#128465;</button></form>
+    <button type="button" class="iconbtn sm" title="Edit" aria-label="Edit" onclick="this.closest('article').querySelector('.mb-f').classList.toggle('hidden')">&#9998;</button>
+    <form th:action="@{/app/drives/{id}/toggle(id=${d.id})}" method="post"><button class="tgl" th:classappend="${d.active} ? 'on'" th:text="${d.active} ? 'Active' : 'Hidden'">Active</button></form></div>
+   <form class="mb-f hidden" th:action="@{/app/drives/{id}/edit(id=${d.id})}" method="post">
+    <input name="title" th:value="${d.title}" required aria-label="Title"><input name="date" type="date" th:value="${d.iso}" required aria-label="Date">
+    <input name="time" th:value="${d.time}" required aria-label="Time"><input name="venue" th:value="${d.venue}" required aria-label="Venue">
+    <button class="btn sm">Save</button></form>
   </article>
  </div>
- <details class="icard"><summary>Add a blood drive</summary>
-  <form class="mb-f" th:action="@{/app/drives}" method="post">
-   <input name="title" required placeholder="Title" aria-label="Title"><input name="date" type="date" required aria-label="Date">
-   <input name="time" required placeholder="9:00 AM - 4:00 PM" aria-label="Time"><input name="venue" required placeholder="Venue" aria-label="Venue">
-   <button class="btn sm">Add drive</button></form></details>
 </div>
+<script>document.getElementById("bnFile")&&document.getElementById("bnFile").addEventListener("change",function(){var f=this.files[0];if(!f)return;document.getElementById("bnName").value=f.name;document.getElementById("bnTitle").value=f.name.replace(/\.[^.]+$/,"").slice(0,60)||"Banner";});</script>
 <div th:replace="~{fragments :: flash}"></div></body></html>
