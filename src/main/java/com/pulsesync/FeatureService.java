@@ -34,16 +34,16 @@ public class FeatureService {
         } catch (DataAccessException e) { LOG.warn("Could not add donor columns: {}", e.getMessage()); }
         try {
             boolean fresh = Boolean.TRUE.equals(db.queryForObject("select to_regclass('public.blood_unit') is null", Boolean.class));
-            db.execute("create table if not exists blood_units (id bigserial primary key, donor_id text, blood_type text not null, "
+            db.execute("create table if not exists blood_unit (id bigserial primary key, donor_id text, blood_type text not null, "
                     + "volume_ml int not null default 450, bag_no text, collected_on date not null, expires_on date not null, "
                     + "status text not null default 'Available', remarks text)");
 
             if (fresh)
-                db.update("insert into blood_units (donor_id, blood_type, collected_on, expires_on) "
+                db.update("insert into blood_unit (donor_id, blood_type, collected_on, expires_on) "
                         + "select x.donors_id, x.blood_type, x.donated_on, x.donated_on + " + BloodService.SHELF_DAYS + " from ("
                         + "select d.*, row_number() over (partition by d.blood_type order by d.donated_on desc, d.created_at desc) as rn from donations d) x "
                         + "join blood_inventory i on i.blood_type = x.blood_type where x.rn <= i.units order by x.donated_on");
-        } catch (DataAccessException e) { LOG.warn("Could not prepare blood_units: {}", e.getMessage()); }
+        } catch (DataAccessException e) { LOG.warn("Could not prepare blood_unit: {}", e.getMessage()); }
         try {
             boolean fresh = Boolean.TRUE.equals(db.queryForObject("select to_regclass('public.home_drives') is null", Boolean.class));
             db.execute("create table if not exists home_drives (id bigserial primary key, title text not null, venue text not null, "
@@ -60,7 +60,7 @@ public class FeatureService {
     public void recordDonation(String donorId, LocalDate date, LocalDate expiry, int volume, String bag) {
         blood.record(donorId, 1, date);
         db.update("update donors set last_donation = (select max(donated_on) from donations where donors_id = ?) where donors_id = ?", donorId, donorId);
-        db.update("insert into blood_units (donor_id, blood_type, volume_ml, bag_no, collected_on, expires_on) "
+        db.update("insert into blood_unit (donor_id, blood_type, volume_ml, bag_no, collected_on, expires_on) "
                 + "select donors_id, blood_type, ?, ?, cast(? as date), cast(? as date) from donors where donors_id = ?",
                 volume, bag, date.toString(), expiry.toString(), donorId);
     }
@@ -71,7 +71,7 @@ public class FeatureService {
                     + "coalesce(bag_no,'') as bag, to_char(collected_on,'MM/DD/YYYY') as collected, to_char(expires_on,'MM/DD/YYYY') as expires, "
                     + "(expires_on - current_date) as days, coalesce(remarks,'') as remarks, "
                     + "case when status in ('Available','Reserved') and expires_on < current_date then 'Expired' else status end as status, "
-                    + "status as saved from blood_units order by id");
+                    + "status as saved from blood_unit order by id");
         } catch (DataAccessException e) { LOG.warn("Could not read blood units: {}", e.getMessage()); return List.of(); }
     }
 
@@ -80,7 +80,7 @@ public class FeatureService {
     @Transactional
     public String updateUnit(long id, String status, String remarks) {
         if (!List.of("Available", "Reserved", "Dispatched", "Expired").contains(status)) return "Choose a valid status.";
-        List<Map<String, Object>> r = db.queryForList("select status, blood_type, (expires_on < current_date) as past from blood_units where id = ? for update", id);
+        List<Map<String, Object>> r = db.queryForList("select status, blood_type, (expires_on < current_date) as past from blood_unit where id = ? for update", id);
         if (r.isEmpty()) return "That blood unit no longer exists.";
         String old = (String) r.get(0).get("status"), type = (String) r.get(0).get("blood_type");
         if (!old.equals(status)) {
@@ -92,27 +92,27 @@ public class FeatureService {
                     stock, reserved, stock, type);
             if (status.equals("Dispatched")) db.update("insert into dispatches (blood_type, units) values (?, 1)", type);
         }
-        db.update("update blood_units set status = ?, remarks = ? where id = ?", status, remarks, id);
+        db.update("update blood_unit set status = ?, remarks = ? where id = ?", status, remarks, id);
         return null;
     }
 
     @Transactional
     public String deleteUnit(long id) {
-        List<Map<String, Object>> r = db.queryForList("select status, blood_type from blood_units where id = ? for update", id);
+        List<Map<String, Object>> r = db.queryForList("select status, blood_type from blood_unit where id = ? for update", id);
         if (r.isEmpty()) return "That blood unit no longer exists.";
         String status = (String) r.get(0).get("status"), type = (String) r.get(0).get("blood_type");
         if (inStock(status))
             db.update("update blood_inventory set units = greatest(units - 1, 0), reserved = least(greatest(coalesce(reserved,0) - ?, 0), greatest(units - 1, 0)) where blood_type = ?",
                     status.equals("Reserved") ? 1 : 0, type);
-        db.update("delete from blood_units where id = ?", id);
+        db.update("delete from blood_unit where id = ?", id);
         return null;
     }
 
     public void syncUnits(String type) {
         try {
-            db.update("update blood_units set status = 'Dispatched', remarks = coalesce(remarks, 'Dispatched via Update Stock') where id in ("
-                    + "select id from blood_units where blood_type = ? and status in ('Available','Reserved') order by (status = 'Reserved'), expires_on, id "
-                    + "limit greatest((select count(*) from blood_units where blood_type = ? and status in ('Available','Reserved')) "
+            db.update("update blood_unit set status = 'Dispatched', remarks = coalesce(remarks, 'Dispatched via Update Stock') where id in ("
+                    + "select id from blood_unit where blood_type = ? and status in ('Available','Reserved') order by (status = 'Reserved'), expires_on, id "
+                    + "limit greatest((select count(*) from blood_unit where blood_type = ? and status in ('Available','Reserved')) "
                     + "- coalesce((select units from blood_inventory where blood_type = ?), 0), 0))", type, type, type);
         } catch (DataAccessException e) { LOG.warn("Could not sync blood units: {}", e.getMessage()); }
     }
