@@ -89,7 +89,7 @@ public class BloodService {
     public Map<String, Object> summary() {
 
         return db.queryForMap("select (select count(*) from donations where donated_on = current_date) as donations_today, "
-                + "(select coalesce(sum(bu.units),0) from donations d join blood_unit bu on bu.donation_id = d.donations_id where d.donated_on = current_date) as units_today, "
+                + "(select coalesce(sum(bu.units),0) from donations d join blood_unit bu on bu.donations_id = d.donations_id where d.donated_on = current_date) as units_today, "
                 + "(select coalesce(sum(units),0) from " + INV + ") as total_units, "
                 + "(select count(*) from donors) as donors, "
                 + "(select count(*) from donations) as donations_total");
