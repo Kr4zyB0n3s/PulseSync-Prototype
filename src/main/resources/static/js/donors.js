@@ -8,7 +8,7 @@
 
   function apply(resetPage) {
     var t = q.value.trim().toLowerCase(), s = st.value;
-    shown = rows.filter(function (r) { return (!s || r.dataset.status === s || r.dataset.ver === s) && (!t || r.textContent.toLowerCase().indexOf(t) > -1); });
+    shown = rows.filter(function (r) { return (!s || r.dataset.status === s) && (!t || r.textContent.toLowerCase().indexOf(t) > -1); });
     if (resetPage) page = 0;
     var pages = Math.max(1, Math.ceil(shown.length / PER)); page = Math.min(page, pages - 1);
     rows.forEach(function (r) { r.hidden = true; });
@@ -24,14 +24,15 @@
   document.getElementById("nx").addEventListener("click", function () { page++; apply(); });
 
   function bmiLabel(b) { b = +b; return !b ? "" : b < 18.5 ? "Underweight" : b < 25 ? "Normal" : b < 30 ? "Overweight" : "Obese"; }
-  function dob(d) { if (!d) return "—"; var p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function dob(d) { return d ? PSDate.fmt(d) || "—" : "—"; }
   function chk(on, label) { return '<span class="ck ' + (on ? "on" : "") + '"><i>' + (on ? "&#10003;" : "") + '</i>' + label + '</span>'; }
 
 
   function extra(d) {
     var cell = function (label, v, unit) { return '<div><small>' + label + '</small><b>' + esc(or(v)) + (v != null && v !== "" && unit ? " " + unit : "") + '</b></div>'; };
     var hist = (d.history || []).map(function (h) { return '<tr><td>' + esc(dob(h.donated_on)) + '</td><td>' + esc(or(h.blood_type)) + '</td><td>' + esc(or(h.units)) + '</td></tr>'; }).join("");
-    var next = d.next_eligible ? '<span class="nx ' + (d.status === "Eligible" ? "ok" : "") + '">' + esc(d.status === "Eligible" ? "Eligible now" : dob(d.next_eligible)) + '</span>' : "—";
+    var now = d.next_eligible && d.next_eligible <= PSDate.today();
+    var next = d.next_eligible ? '<span class="nx ' + (now ? "ok" : "") + '">' + esc(now ? "Eligible now" : dob(d.next_eligible)) + '</span>' : "—";
     return '<h4>Additional Information</h4><div class="dx">' +
       cell("Height", d.height, "cm") + cell("Weight", d.weight, "kg") + cell("Temperature", d.temperature, "\u00B0C") +
       cell("BMI", d.bmi ? d.bmi + " (" + bmiLabel(d.bmi) + ")" : null) + cell("Total Donations", d.total_donations) + cell("Total Units", d.total_units) + cell("Last Donation", d.last_donation ? dob(d.last_donation) : null) +

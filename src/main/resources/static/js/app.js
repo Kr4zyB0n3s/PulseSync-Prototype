@@ -8,7 +8,7 @@ document.addEventListener("click", e => {
 
 const clock = document.getElementById("clock");
 if (clock) {
-  const tick = () => clock.textContent = new Date().toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"});
+  const tick = () => clock.textContent = PSDate.stamp();
   tick(); setInterval(tick, 1000);
 }
 
@@ -106,7 +106,7 @@ if (rec && document.getElementById("rows")) {
   }));
 
   const dob = () => {
-    const d = +$("dd").value, m = +$("mm").value, y = +$("yy").value, bd = $("bd");
+    const d = +$("dd").value, m = PSDate.month($("mm").value), y = +$("yy").value, bd = $("bd");
     if (bd) bd.value = "";
     if (!d || !m || $("yy").value.length !== 4) return;
     const b = new Date(y, m - 1, d); if (b.getMonth() !== m - 1 || b > new Date()) return;
@@ -116,6 +116,7 @@ if (rec && document.getElementById("rows")) {
     if (a >= 0) { $("age").value = a; evaluate(); }
   };
   ["dd", "mm", "yy"].forEach(id => $(id).addEventListener("input", dob));
+  $("mm").addEventListener("blur", () => { const n = PSDate.month($("mm").value); if (n) $("mm").value = PSDate.MON[n - 1]; });
   bmi(); evaluate();
 }
 

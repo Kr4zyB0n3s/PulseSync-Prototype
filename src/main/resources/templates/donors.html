@@ -7,12 +7,12 @@
  <div class="dm" id="dm" th:attr="data-record=@{/app/donors/}, data-role=${role}">
   <section class="dm-l"><h2>Donor Directory</h2><p class="sub">Search Files/Filters</p>
    <div class="dm-f"><label class="srch"><input id="dq" type="search" placeholder="Search Donors" aria-label="Search donors"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></label>
-    <label class="fs"><span>Filter by Status</span><select id="ds" aria-label="Filter by status"><option value="">All</option><option>Eligible</option><option>Waiting</option><option>Verified</option><option>For Testing</option></select></label></div>
+    <label class="fs"><span>Filter by Status</span><select id="ds" aria-label="Filter by status"><option value="">All</option><option>Verified</option><option>For Testing</option></select></label></div>
    <p class="cnt">Donor List <i id="cnt"></i></p>
    <div class="dl" role="listbox" aria-label="Donor list">
     <div class="dl-h"><span>Donor ID</span><span>Name</span><span>Type</span><span>Status</span></div>
-    <button type="button" class="dr-row" th:each="d : ${donors}" th:attr="data-id=${d.id}, data-status=${d.status}, data-ver=${ver[d.id] ?: 'For Testing'}" role="option">
-     <span th:text="${d.code}">BD-001</span><span th:text="${d.full_name}">Name</span><span th:text="${d.blood_type}">A+</span><span><em th:text="${d.status}">Eligible</em><i th:class="'dot ' + ${d.status}"></i><small class="vtag" th:text="${ver[d.id] ?: 'For Testing'}">For Testing</small></span></button>
+    <button type="button" class="dr-row" th:each="d : ${donors}" th:attr="data-id=${d.id}, data-status=${d.status}" role="option">
+     <span th:text="${d.code}">BD-001</span><span th:text="${d.full_name}">Name</span><span th:text="${d.blood_type}">A+</span><span><em th:text="${d.status}">Verified</em><i th:class="'dot ' + (${d.status} == 'Verified' ? 'ok' : 'test')"></i></span></button>
     <p class="none" id="none" th:hidden="${!#lists.isEmpty(donors)}">No donors found.</p></div>
    <div class="pg"><button type="button" id="pv" aria-label="Previous page">&#8249;</button><span id="pn"></span><button type="button" id="nx" aria-label="Next page">&#8250;</button></div>
   </section>
@@ -22,4 +22,4 @@
 
 </div><div th:replace="~{fragments :: flash}"></div>
 <script th:inline="javascript">window.PS_TYPES = /*[[${types}]]*/ [];</script>
-<script th:src="@{/js/donors.js(v=15)}" defer></script></body></html>
+<script th:src="@{/js/donors.js(v=16)}" defer></script></body></html>

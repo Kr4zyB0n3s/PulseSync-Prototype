@@ -21,9 +21,11 @@ public class BloodService {
     private static final String INV = "(select t.blood_type, coalesce(sum(u.units), 0)::int as units, "
             + "coalesce(sum(u.units) filter (where u.blood_status = 'Reserved'), 0)::int as reserved "
             + "from unnest(array['A+','A-','B+','B-','AB+','AB-','O+','O-']) as t(blood_type) "
-            + "left join donations d on d.blood_type = t.blood_type "
-            + "left join blood_unit u on u.donation_id = d.donations_id and u.blood_status in ('Available','Reserved') "
-            + "and u.blood_expiry_date >= current_date group by t.blood_type) inv";
+            + "left join blood_unit u on u.blood_type = t.blood_type "
+            + "and u.blood_status in ('Available','Reserved') "
+            + "and u.blood_expiry_date >= current_date "
+            + "group by t.blood_type) inv";
+
 
     @jakarta.annotation.PostConstruct
     void initScreenings() {
@@ -37,10 +39,6 @@ public class BloodService {
     @jakarta.annotation.PostConstruct
     void initExtras() {
         try {
-            db.execute("alter table donors add column if not exists height numeric");
-            db.execute("alter table donors add column if not exists weight numeric");
-            db.execute("alter table donors add column if not exists temperature numeric");
-            db.execute("alter table donors add column if not exists age_recorded int");
         } catch (DataAccessException e) { LOG.warn("Could not add the extra donor columns: {}", e.getMessage()); }
         try {
             boolean fresh = db.queryForObject("select to_regclass('public.banners') is null", Boolean.class);
@@ -89,8 +87,9 @@ public class BloodService {
     public List<Map<String, Object>> inventory() { return db.queryForList("select * from " + INV + " order by blood_type"); }
     public List<Map<String, Object>> lowStock() { return db.queryForList("select * from " + INV + " where units < ? order by units", LOW); }
     public Map<String, Object> summary() {
+
         return db.queryForMap("select (select count(*) from donations where donated_on = current_date) as donations_today, "
-                + "(select coalesce(sum(units),0) from donations where donated_on = current_date) as units_today, "
+                + "(select coalesce(sum(bu.units),0) from donations d join blood_unit bu on bu.donation_id = d.donations_id where d.donated_on = current_date) as units_today, "
                 + "(select coalesce(sum(units),0) from " + INV + ") as total_units, "
                 + "(select count(*) from donors) as donors, "
                 + "(select count(*) from donations) as donations_total");
@@ -101,8 +100,9 @@ public class BloodService {
     }
 
     public List<Map<String, Object>> donations() {
-        return db.queryForList("select d.donated_on, d.blood_type, d.units, concat_ws(' ', o.first_name, o.last_name) as full_name, upper(left(d.donors_id::text, 8)) as donor_code from donations d left join donors o on o.donors_id = d.donors_id order by d.created_at desc limit 15");
+        return db.queryForList("select to_char(d.donated_on, 'DD-Mon-YYYY') as donated_on, bu.blood_type, bu.units, concat_ws(' ', o.first_name, o.last_name) as full_name, upper(left(d.donors_id::text, 8)) as donor_code from donations d left join donors o on o.donors_id = d.donors_id left join blood_unit bu on bu.donation_id = d.donations_id order by d.created_at desc limit 15");
     }
+
 
 
     @Transactional
@@ -258,13 +258,22 @@ public class BloodService {
         }
     }
 
-    private static final String STATUS = "case when last_donation is not null and last_donation > current_date - 56 then 'Waiting' else 'Eligible' end";
+    private static final String STATUS = "coalesce(verification, 'For Testing')";
 
     private static final String FULL_NAME = "concat_ws(' ', first_name, nullif(middle_name,''), last_name)";
 
     public List<Map<String, Object>> donorList() {
         return db.queryForList("select donors_id as id, donors_id as code, " + FULL_NAME + " as full_name, coalesce(blood_type,'') as blood_type, "
                 + STATUS + " as status from donors order by created_at, donors_id");
+    }
+
+    /** Latest donor_screening row (height, weight, temperature, age_recorded, bp, pulse, hemoglobin, valid_id, consent, vices, remarks). */
+    public Map<String, Object> screening(String donorId) {
+        try {
+            List<Map<String, Object>> r = db.queryForList("select height, weight, temperature, age_recorded, bp_systolic, bp_diastolic, pulse_rate, hemoglobin, "
+                    + "valid_id, consent, vices, remarks from donor_screening where donor_id = ? order by screened_at desc nulls last limit 1", donorId);
+            return r.isEmpty() ? Map.of() : r.get(0);
+        } catch (DataAccessException e) { LOG.warn("Could not read donor_screening for {}: {}", donorId, e.getMessage()); return Map.of(); }
     }
 
     public Map<String, Object> donorRecord(String id) {
@@ -275,6 +284,7 @@ public class BloodService {
         Object ld = out.get("last_donation");
         if (ld instanceof java.sql.Date sd) out.put("next_eligible", sd.toLocalDate().plusDays(56).toString());
         else if (ld instanceof LocalDate d) out.put("next_eligible", d.plusDays(56).toString());
+        out.putAll(screening(id));
         if (out.get("height") instanceof Number h && out.get("weight") instanceof Number w && h.doubleValue() > 0) {
             double m = h.doubleValue() / 100;
             out.put("bmi", String.format(java.util.Locale.ROOT, "%.1f", w.doubleValue() / (m * m)));
@@ -290,11 +300,9 @@ public class BloodService {
 
     public void updateDonor(String id, Map<String, String> p) {
         db.update("update donors set first_name = ?, middle_name = ?, last_name = ?, blood_type = ?, contact = ?, "
-                        + "dob = coalesce(cast(? as date), dob), sex = coalesce(?, sex), address = coalesce(?, address), "
-                        + "height = cast(? as numeric), weight = cast(? as numeric), temperature = cast(? as numeric) where donors_id = ?",
+                        + "dob = coalesce(cast(? as date), dob), sex = coalesce(?, sex), address = coalesce(?, address) where donors_id = ?",
                 nz(p.get("firstName")), nz(p.get("middleName")), nz(p.get("lastName")), p.get("type"), nz(p.get("contact")),
-                dateOrNull(p.get("birth_date")), blank(p.get("sex")), blank(p.get("address")),
-                numOrNull(p.get("height")), numOrNull(p.get("weight")), numOrNull(p.get("temperature")), id);
+                dateOrNull(p.get("birth_date")), blank(p.get("sex")), blank(p.get("address")), id);
     }
 
     public String personnelIdByEmail(String email) {
@@ -369,11 +377,8 @@ public class BloodService {
 
     public boolean saveDonorDetails(String id, Map<String, String> p, String email) {
         try {
-            db.update("update donors set sex = coalesce(?, sex), dob = coalesce(cast(? as date), dob), address = coalesce(?, address), "
-                            + "age_recorded = coalesce(cast(cast(? as numeric) as int), age_recorded), height = coalesce(cast(? as numeric), height), "
-                            + "weight = coalesce(cast(? as numeric), weight), temperature = coalesce(cast(? as numeric), temperature) where donors_id = ?",
-                    blank(p.get("sex")), dateOrNull(p.get("birth_date")), blank(p.get("address")), numOrNull(p.get("age")),
-                    numOrNull(p.get("height")), numOrNull(p.get("weight")), numOrNull(p.get("temperature")), id);
+            db.update("update donors set sex = coalesce(?, sex), dob = coalesce(cast(? as date), dob), address = coalesce(?, address) where donors_id = ?",
+                    blank(p.get("sex")), dateOrNull(p.get("birth_date")), blank(p.get("address")), id);
             return saveMedicalHistory(id, email, p.get("medical_history"), p.get("recent_travel"), p.get("medication"), false);
         } catch (DataAccessException e) { LOG.warn("Could not save donor details for {}: {}", id, e.getMessage()); return false; }
     }

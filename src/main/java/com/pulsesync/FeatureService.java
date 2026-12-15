@@ -26,10 +26,10 @@ public class FeatureService {
                     + "units int not null, created_at timestamptz not null default now())");
         } catch (DataAccessException e) { LOG.warn("Could not prepare stock tables: {}", e.getMessage()); }
         try {
-            for (String c : new String[]{"bp_systolic int", "bp_diastolic int", "pulse_rate int", "hemoglobin numeric",
-                    "valid_id boolean", "consent boolean", "vices text", "remarks text", "verification text"})
+            for (String c : new String[]{"vices text", "remarks text", "verification text"})
                 db.execute("alter table donors add column if not exists " + c);
         } catch (DataAccessException e) { LOG.warn("Could not add donor columns: {}", e.getMessage()); }
+        prepareScreening();
         try {
             boolean fresh = Boolean.TRUE.equals(db.queryForObject("select to_regclass('public.home_drives') is null", Boolean.class));
             db.execute("create table if not exists home_drives (id bigserial primary key, title text not null, venue text not null, "
@@ -43,20 +43,22 @@ public class FeatureService {
     }
 
     @Transactional
-    public void recordDonation(String donorId, LocalDate date, LocalDate expiry, int volume, String personnelId) {
+    public String recordDonation(String donorId, LocalDate date, LocalDate expiry, int volume, String personnelId) {
         if (personnelId == null)
             throw new org.springframework.dao.DataIntegrityViolationException("Your login has no row in the personnel table, so the blood unit cannot be recorded.");
         String donationId = blood.record(donorId, 1, date);
+        String bloodId = blood.nextBloodId();
         db.update("insert into blood_unit (blood_id, donation_id, personnel_id, blood_collection_date, blood_expiry_date, blood_volume, blood_status, units) "
                         + "values (?, ?, ?, cast(? as date), cast(? as date), ?, 'Available', 1)",
-                blood.nextBloodId(), donationId, personnelId, date.toString(), expiry.toString(), volume);
+                bloodId, donationId, personnelId, date.toString(), expiry.toString(), volume);
+        return bloodId;
     }
 
     public List<Map<String, Object>> units() {
         try {
             return db.queryForList("select u.blood_id as id, u.blood_id as code, coalesce(d.donors_id,'') as donor, coalesce(d.blood_type,'') as type, "
-                    + "u.blood_volume::int as volume, '' as bag, to_char(u.blood_collection_date,'MM/DD/YYYY') as collected, "
-                    + "to_char(u.blood_expiry_date,'MM/DD/YYYY') as expires, (u.blood_expiry_date - current_date) as days, '' as remarks, "
+                    + "u.blood_volume::int as volume, '' as bag, to_char(u.blood_collection_date,'DD-Mon-YYYY') as collected, "
+                    + "to_char(u.blood_expiry_date,'DD-Mon-YYYY') as expires, (u.blood_expiry_date - current_date) as days, '' as remarks, "
                     + "case when u.blood_status in ('Available','Reserved') and u.blood_expiry_date < current_date then 'Expired' else u.blood_status end as status, "
                     + "u.blood_status as saved from blood_unit u left join donations d on d.donations_id = u.donation_id order by u.blood_id");
         } catch (DataAccessException e) { LOG.warn("Could not read blood units: {}", e.getMessage()); return List.of(); }
@@ -90,23 +92,77 @@ public class FeatureService {
     private static String text(String v) { return v == null || v.isBlank() ? null : v.trim(); }
     private static String num(String v) { return v != null && v.trim().matches("\\d+(\\.\\d+)?") ? v.trim() : null; }
 
-    public void saveExtras(String id, Map<String, String> p) {
+    private static final String[] SCREEN_COLS = {"height numeric", "weight numeric", "temperature numeric", "age_recorded int",
+            "bp_systolic int", "bp_diastolic int", "pulse_rate int", "hemoglobin numeric", "valid_id boolean", "consent boolean",
+            "vices text", "remarks text", "screened_at timestamptz default now()"};
+    private String screenPk;
+    private boolean screenPkText;
+    private boolean screenPkUuid;
+
+    void prepareScreening() {
         try {
-            db.update("update donors set bp_systolic = coalesce(cast(cast(? as numeric) as int), bp_systolic), "
-                            + "bp_diastolic = coalesce(cast(cast(? as numeric) as int), bp_diastolic), pulse_rate = coalesce(cast(cast(? as numeric) as int), pulse_rate), "
-                            + "hemoglobin = coalesce(cast(? as numeric), hemoglobin), valid_id = ?, consent = ?, "
-                            + "vices = coalesce(?, vices), remarks = coalesce(?, remarks) where donors_id = ?",
-                    num(p.get("systolic")), num(p.get("diastolic")), num(p.get("pulse")), num(p.get("hemoglobin")),
-                    p.containsKey("validId"), p.containsKey("consent"), text(p.get("vices")), text(p.get("remarks")), id);
-        } catch (DataAccessException e) { LOG.warn("Could not save extra donor fields for {}: {}", id, e.getMessage()); }
+            db.execute("create table if not exists donor_screening (donor_id text not null)");
+            for (String c : SCREEN_COLS) db.execute("alter table donor_screening add column if not exists " + c);
+            List<Map<String, Object>> pk = db.queryForList("select a.attname as col, format_type(a.atttypid, a.atttypmod) as typ, "
+                    + "pg_get_expr(d.adbin, d.adrelid) as def from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey) "
+                    + "left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum "
+                    + "where i.indrelid = 'public.donor_screening'::regclass and i.indisprimary");
+            if (!pk.isEmpty() && pk.get(0).get("def") == null) {
+                String col = (String) pk.get(0).get("col"), typ = String.valueOf(pk.get(0).get("typ"));
+                if (!col.equals("donor_id")) { screenPk = col; screenPkUuid = typ.startsWith("uuid"); screenPkText = typ.startsWith("text") || typ.startsWith("character"); }
+            }
+            migrateDonorColumns();
+        } catch (DataAccessException e) { LOG.warn("Could not prepare donor_screening: {}", e.getMessage()); }
     }
 
-    public void editExtras(String id, Map<String, String> p) {
-        db.update("update donors set bp_systolic = cast(cast(? as numeric) as int), bp_diastolic = cast(cast(? as numeric) as int), "
-                        + "pulse_rate = cast(cast(? as numeric) as int), hemoglobin = cast(? as numeric), valid_id = ?, consent = ?, vices = ?, remarks = ? where donors_id = ?",
-                num(p.get("bp_systolic")), num(p.get("bp_diastolic")), num(p.get("pulse_rate")), num(p.get("hemoglobin")),
-                "Yes".equals(p.get("valid_id")), "Yes".equals(p.get("consent")), text(p.get("vices")), text(p.get("remarks")), id);
+    /** Copies eligibility data that older versions kept on the donors table into donor_screening (once, per donor). */
+    private void migrateDonorColumns() {
+        try {
+            List<String> have = db.queryForList("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'donors'", String.class);
+            String[] cols = {"height", "weight", "temperature", "age_recorded", "bp_systolic", "bp_diastolic", "pulse_rate", "hemoglobin", "valid_id", "consent", "vices", "remarks"};
+            List<String> use = new java.util.ArrayList<>();
+            for (String c : cols) if (have.contains(c)) use.add(c);
+            if (use.isEmpty()) return;
+            for (Map<String, Object> d : db.queryForList("select donors_id, " + String.join(", ", use) + " from donors o where not exists (select 1 from donor_screening s where s.donor_id = o.donors_id)")) {
+                if (use.stream().allMatch(c -> d.get(c) == null)) continue;
+                String id = (String) d.get("donors_id");
+                insertScreening(id);
+                for (String c : use) if (d.get(c) != null) db.update("update donor_screening set " + c + " = ? where donor_id = ?", d.get(c), id);
+            }
+        } catch (DataAccessException e) { LOG.warn("Could not move old donor columns into donor_screening: {}", e.getMessage()); }
     }
+
+    private void insertScreening(String donorId) {
+        if (screenPk == null) { db.update("insert into donor_screening (donor_id) values (?)", donorId); return; }
+        if (screenPkUuid) { db.update("insert into donor_screening (" + screenPk + ", donor_id) values (gen_random_uuid(), ?)", donorId); return; }
+        if (!screenPkText) { db.update("insert into donor_screening (donor_id, " + screenPk + ") values (?, (select coalesce(max(" + screenPk + "), 0) + 1 from donor_screening))", donorId); return; }
+        Integer n = db.queryForObject("select coalesce(max(cast(substring(" + screenPk + " from '(\\d+)$') as int)), 0) from donor_screening", Integer.class);
+        db.update("insert into donor_screening (" + screenPk + ", donor_id) values (?, ?)", "DS-" + String.format("%03d", (n == null ? 0 : n) + 1), donorId);
+    }
+
+    /**
+     * Saves the eligibility check into donor_screening. A blank number never wipes a saved value.
+     * @param trustForm true when the edit form was pre-filled from the database, so blank optional text / unticked boxes are deliberate.
+     */
+    @Transactional
+    public void saveScreening(String donorId, Map<String, String> p, boolean trustForm) {
+        boolean has = !db.queryForList("select 1 from donor_screening where donor_id = ?", donorId).isEmpty();
+        if (!has) insertScreening(donorId);
+        String sys = num(first(p, "systolic", "bp_systolic")), dia = num(first(p, "diastolic", "bp_diastolic")), pul = num(first(p, "pulse", "pulse_rate"));
+        boolean setFlags = trustForm || !has || p.containsKey("validId") || p.containsKey("consent");
+        db.update("update donor_screening set height = coalesce(cast(? as numeric), height), weight = coalesce(cast(? as numeric), weight), "
+                        + "temperature = coalesce(cast(? as numeric), temperature), age_recorded = coalesce(cast(cast(? as numeric) as int), age_recorded), "
+                        + "bp_systolic = coalesce(cast(cast(? as numeric) as int), bp_systolic), bp_diastolic = coalesce(cast(cast(? as numeric) as int), bp_diastolic), "
+                        + "pulse_rate = coalesce(cast(cast(? as numeric) as int), pulse_rate), hemoglobin = coalesce(cast(? as numeric), hemoglobin), screened_at = now() "
+                        + "where donor_id = ?",
+                num(p.get("height")), num(p.get("weight")), num(p.get("temperature")), num(p.get("age")), sys, dia, pul, num(p.get("hemoglobin")), donorId);
+        if (setFlags)
+            db.update("update donor_screening set valid_id = ?, consent = ? where donor_id = ?",
+                    p.containsKey("validId") || "Yes".equals(p.get("valid_id")), p.containsKey("consent") || "Yes".equals(p.get("consent")), donorId);
+        if (trustForm) db.update("update donor_screening set vices = ?, remarks = ? where donor_id = ?", text(p.get("vices")), text(p.get("remarks")), donorId);
+        else db.update("update donor_screening set vices = coalesce(?, vices), remarks = coalesce(?, remarks) where donor_id = ?", text(p.get("vices")), text(p.get("remarks")), donorId);
+    }
+    private static String first(Map<String, String> p, String a, String b) { return p.get(a) != null && !p.get(a).isBlank() ? p.get(a) : p.get(b); }
 
     public void verify(String id, String status) { db.update("update donors set verification = ? where donors_id = ?", status, id); }
 
@@ -135,7 +191,7 @@ public class FeatureService {
         m.put("iso", d.toString());
         m.put("day", d.format(DateTimeFormatter.ofPattern("dd", Locale.ENGLISH)));
         m.put("month", d.format(DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)));
-        m.put("date", d.format(DateTimeFormatter.ofPattern("EEE, MMMM d, yyyy", Locale.ENGLISH)));
+        m.put("date", d.format(DateTimeFormatter.ofPattern("dd-MMM-yyyy", Locale.ENGLISH)));
         return m;
     }
 

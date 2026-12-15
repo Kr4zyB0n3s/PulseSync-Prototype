@@ -124,7 +124,7 @@
     var f = t.form; if (!f || !f.hasAttribute("data-no-enter")) return;
     e.preventDefault();
     var fields = [].filter.call(f.querySelectorAll("input,textarea,button.ps-sel-btn"), function (el) {
-      if (el.disabled || el.readOnly || el.offsetParent === null) return false;
+      if (el.disabled || el.readOnly || el.offsetParent === null || el.classList.contains("dt-n")) return false;
       if (el.tagName === "INPUT") return !/^(hidden|submit|button|reset|checkbox|radio)$/.test(el.type);
       return true;
     });
@@ -143,8 +143,69 @@
     });
   });
 
+  /* ---- show / hide password ---- */
+  var EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.7 18.7 0 0 1 5.1-5.9M9.9 4.2A9.8 9.8 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
+  function setupPassword(inp) {
+    if (inp.dataset.pwReady) return; inp.dataset.pwReady = "1";
+    var wrap = document.createElement("div"); wrap.className = "pw";
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "pw-t"; btn.innerHTML = EYE;
+    btn.setAttribute("aria-label", "Show password"); btn.setAttribute("aria-pressed", "false"); btn.title = "Show password";
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp); wrap.appendChild(btn);
+    btn.addEventListener("click", function () {
+      var show = inp.type === "password", pos = inp.selectionStart;
+      inp.type = show ? "text" : "password"; btn.innerHTML = show ? EYE_OFF : EYE;
+      var l = show ? "Hide password" : "Show password"; btn.setAttribute("aria-label", l); btn.title = l; btn.setAttribute("aria-pressed", String(show));
+      inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) { }
+    });
+  }
+
+  /* ---- dates typed and shown as DD-MMM-YYYY (the form still submits ISO yyyy-mm-dd) ---- */
+  function setupDate(inp) {
+    if (inp.dataset.dateReady || !window.PSDate) return; inp.dataset.dateReady = "1";
+    var wrap = document.createElement("div"); wrap.className = "dt";
+    var hid = document.createElement("input"); hid.type = "hidden"; hid.name = inp.name; inp.removeAttribute("name"); inp._hid = hid;
+    var nat = document.createElement("input"); nat.type = "date"; nat.className = "dt-n"; nat.tabIndex = -1; nat.setAttribute("aria-hidden", "true");
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "dt-b"; btn.setAttribute("aria-label", "Pick a date");
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+    inp.type = "text"; inp.setAttribute("autocomplete", "off"); inp.setAttribute("maxlength", "11"); inp.placeholder = "DD-MMM-YYYY";
+    inp.setAttribute("title", "Use the format DD-MMM-YYYY, e.g. 15-Dec-2026");
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp); wrap.appendChild(hid); wrap.appendChild(nat); wrap.appendChild(btn);
+    var iso = PSDate.parse(inp.value); hid.value = iso; if (iso) inp.value = PSDate.fmt(iso);
+    function commit() {
+      var v = PSDate.parse(inp.value); hid.value = v; if (v) inp.value = PSDate.fmt(v);
+      inp.setCustomValidity(inp.value.trim() && !v ? "Use the format DD-MMM-YYYY, e.g. 15-Dec-2026" : "");
+    }
+    inp.addEventListener("change", commit); inp.addEventListener("blur", commit);
+    inp.addEventListener("input", function () { var v = PSDate.parse(inp.value); hid.value = v; inp.setCustomValidity(""); });
+    nat.addEventListener("change", function () { if (nat.value) PSDate.set(inp, nat.value); });
+    btn.addEventListener("click", function () {
+      if (inp.disabled) return;
+      nat.value = hid.value || ""; if (inp.dataset.max === "today") nat.max = PSDate.today(); else nat.removeAttribute("max");
+      try { nat.showPicker(); } catch (e) { inp.focus(); }
+    });
+  }
+
+  /* ---- mouse wheel starts a vitals box at its normal value, then nudges it ---- */
+  document.addEventListener("wheel", function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== "INPUT" || t.type !== "number" || !t.hasAttribute("data-normal") || t.readOnly || t.disabled || e.ctrlKey || !e.deltaY) return;
+    var empty = t.value === "";
+    if (empty && e.deltaY > 0) return;                       // scrolling down over an empty box just scrolls the page
+    if (!empty && document.activeElement !== t) return;      // a filled box only reacts once it has focus
+    e.preventDefault();
+    var step = parseFloat(t.step) || 1, dec = (String(t.step).split(".")[1] || "").length;
+    var v = empty ? parseFloat(t.dataset.normal) : parseFloat(t.value) + (e.deltaY < 0 ? step : -step);
+    if (t.min !== "") v = Math.max(v, parseFloat(t.min)); if (t.max !== "") v = Math.min(v, parseFloat(t.max));
+    t.value = v.toFixed(dec);
+    if (empty) t.focus();
+    t.dispatchEvent(new Event("input", { bubbles: true }));
+  }, { passive: false });
+
   function enhance(root) {
     root = root || document;
+    [].forEach.call(root.querySelectorAll("input[type=password]"), setupPassword);
+    [].forEach.call(root.querySelectorAll("input[data-date]"), setupDate);
     [].forEach.call(root.querySelectorAll("input[data-phone]"), setupPhone);
     [].forEach.call(root.querySelectorAll("select[data-pill]"), enhanceSelect);
   }

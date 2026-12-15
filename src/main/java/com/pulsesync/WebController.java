@@ -77,7 +77,7 @@ public class WebController {
     }
 
     static String joined(String iso) {
-        DateTimeFormatter f = DateTimeFormatter.ofPattern("MM/dd/yyyy");
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("dd-MMM-yyyy", java.util.Locale.ENGLISH);
         try { return OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.of("Asia/Manila")).format(f); }
         catch (RuntimeException e) { return LocalDate.now().format(f); }
     }
@@ -209,7 +209,7 @@ public class WebController {
             String id = blood.findOrCreateDonor(firstName, middleName, lastName, bloodType, phone, all.get("sex"), all.get("birthDate"), all.get("address"));
             if (id == null) { ra.addFlashAttribute("warn", NEED_DETAILS); return "redirect:/app/record"; }
             boolean ok = blood.saveDonorDetails(id, details(all), userEmail(s));
-            features.saveExtras(id, all);
+            features.saveScreening(id, all, false);
             ra.addFlashAttribute("msg", "Donor added (" + id + ")." + (ok ? "" : NO_PERSONNEL));
         } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save the donor: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/record";
@@ -247,12 +247,15 @@ public class WebController {
                     : blood.findOrCreateDonor(firstName, middleName, lastName, bloodType, phone, sex, all.get("birthDate"), all.get("address"));
             if (donor == null) { ra.addFlashAttribute("warn", NEED_DETAILS + " Nothing was recorded."); return "redirect:/app/record"; }
             boolean ok = blood.saveDonorDetails(donor, details(all), userEmail(s));
-            features.saveExtras(donor, all);
-            if (complete) features.recordDonation(donor, donatedOn, expiry, volume, blood.personnelIdByEmail(userEmail(s)));
-            ra.addFlashAttribute("msg", (complete ? "Donation recorded. Donor is eligible." : "Donor saved. Incomplete donation, so no unit was added to stock.") + (ok ? "" : NO_PERSONNEL));
+            features.saveScreening(donor, all, false);
+            String unit = complete ? features.recordDonation(donor, donatedOn, expiry, volume, blood.personnelIdByEmail(userEmail(s))) : null;
+            ra.addFlashAttribute("msg", (complete ? "Donation recorded (" + unit + "). Donor is eligible." : "Donor saved. Incomplete donation, so no unit was added to stock.") + (ok ? "" : NO_PERSONNEL));
         } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/record";
     }
+
+    private static boolean isBlank(String v) { return v == null || v.isBlank(); }
+    private static void fill(Map<String, String> m, String key, Object saved) { if (isBlank(m.get(key)) && saved != null) m.put(key, saved.toString()); }
 
     @PostMapping("/app/record/{id}/edit")
     public String editRecord(@PathVariable String id, @RequestParam Map<String, String> all, HttpSession s, RedirectAttributes ra) {
@@ -263,35 +266,58 @@ public class WebController {
         String phone = normalizeContact(all.get("contact"));
         if (phone == null) { ra.addFlashAttribute("warn", BAD_CONTACT); return back; }
 
-        boolean donating = !all.getOrDefault("donationDate", "").isBlank() && !"Incomplete".equals(all.get("donationStatus"));
-        LocalDate on = null, expiry = null;
-        int volume = 450;
-        if (donating) {
-            try {
-                on = LocalDate.parse(all.get("donationDate"));
-                expiry = date(all.get("expiryDate"), on.plusDays(BloodService.SHELF_DAYS));
-                if (!all.getOrDefault("volume", "").isBlank()) volume = Integer.parseInt(all.get("volume").trim());
-                List<String> why = blood.deferralReasons(all.get("sex"), Integer.parseInt(all.get("age")), Integer.parseInt(all.get("systolic")),
-                        Integer.parseInt(all.get("diastolic")), Integer.parseInt(all.get("pulse")), Double.parseDouble(all.get("temperature")),
-                        Double.parseDouble(all.get("weight")), Double.parseDouble(all.get("hemoglobin")), all.containsKey("validId"), all.containsKey("consent"));
-                if (!why.isEmpty()) { ra.addFlashAttribute("warn", "Donor not eligible: " + String.join("; ", why) + ". Nothing was saved."); return back; }
-            } catch (RuntimeException e) { ra.addFlashAttribute("warn", "To record a donation, complete the eligibility check first. Nothing was saved."); return back; }
-            if (on.isAfter(LocalDate.now()) || expiry == null || !expiry.isAfter(on) || volume < 100 || volume > 600) {
-                ra.addFlashAttribute("warn", "Check the post-donation date, expiry and volume (100-600 mL). Nothing was saved."); return back; }
+        // "prefilled" is set by the page once the saved record has loaded into the form; only then is a blank box a deliberate clear.
+        boolean prefilled = "1".equals(all.get("prefilled"));
+        // Eligibility values: whatever is on the form, falling back to what is already saved so nothing is lost.
+        Map<String, Object> saved = blood.screening(id), donor = blood.donorRecord(id);
+        Map<String, String> m = new java.util.HashMap<>(all);
+        fill(m, "systolic", saved.get("bp_systolic")); fill(m, "diastolic", saved.get("bp_diastolic")); fill(m, "pulse", saved.get("pulse_rate"));
+        fill(m, "temperature", saved.get("temperature")); fill(m, "weight", saved.get("weight")); fill(m, "height", saved.get("height"));
+        fill(m, "hemoglobin", saved.get("hemoglobin")); fill(m, "age", saved.get("age_recorded") != null ? saved.get("age_recorded") : donor.get("age"));
+        fill(m, "sex", donor.get("sex"));
+        if (!prefilled) {
+            if (!m.containsKey("validId") && Boolean.TRUE.equals(saved.get("valid_id"))) m.put("validId", "on");
+            if (!m.containsKey("consent") && Boolean.TRUE.equals(saved.get("consent"))) m.put("consent", "on");
         }
 
-        Map<String, String> q = new java.util.HashMap<>(all);
-        q.putAll(details(all));
+        // A new blood unit is added only when "Add a new blood unit" is ticked.
+        boolean addUnit = all.containsKey("addUnit");
+        boolean complete = !"Incomplete".equals(all.get("donationStatus"));
+        boolean donating = addUnit && complete;
+        LocalDate on = null, expiry = null;
+        int volume = 450;
+        if (addUnit) {
+            on = date(all.get("donationDate"), LocalDate.now());
+            expiry = on == null ? null : date(all.get("expiryDate"), on.plusDays(BloodService.SHELF_DAYS));
+            String vol = all.getOrDefault("volume", "").trim();
+            volume = vol.isEmpty() ? 450 : vol.matches("\\d{3}") ? Integer.parseInt(vol) : 0;
+            if (on == null || on.isAfter(LocalDate.now()) || expiry == null || !expiry.isAfter(on) || volume < 100 || volume > 600) {
+                ra.addFlashAttribute("warn", "Check the post-donation date, expiry and volume (100-600 mL). Nothing was saved."); return back; }
+        }
+        if (donating) {
+            List<String> missing = new java.util.ArrayList<>();
+            for (String[] k : new String[][]{{"age", "age"}, {"sex", "sex"}, {"systolic", "systolic BP"}, {"diastolic", "diastolic BP"}, {"pulse", "pulse rate"},
+                    {"temperature", "temperature"}, {"weight", "weight"}, {"hemoglobin", "hemoglobin"}})
+                if (isBlank(m.get(k[0]))) missing.add(k[1]);
+            if (!missing.isEmpty()) { ra.addFlashAttribute("warn", "To add a blood unit, complete the eligibility check first (missing: " + String.join(", ", missing) + "). Nothing was saved."); return back; }
+            try {
+                List<String> why = blood.deferralReasons(m.get("sex"), (int) Double.parseDouble(m.get("age")), (int) Double.parseDouble(m.get("systolic")),
+                        (int) Double.parseDouble(m.get("diastolic")), (int) Double.parseDouble(m.get("pulse")), Double.parseDouble(m.get("temperature")),
+                        Double.parseDouble(m.get("weight")), Double.parseDouble(m.get("hemoglobin")), m.containsKey("validId"), m.containsKey("consent"));
+                if (!why.isEmpty()) { ra.addFlashAttribute("warn", "Donor not eligible: " + String.join("; ", why) + ". Nothing was saved."); return back; }
+            } catch (NumberFormatException e) { ra.addFlashAttribute("warn", "Check the eligibility check numbers. Nothing was saved."); return back; }
+        }
+
+        Map<String, String> q = new java.util.HashMap<>(m);
+        q.putAll(details(m));
         q.put("type", type); q.put("contact", phone);
-        q.put("bp_systolic", all.get("systolic")); q.put("bp_diastolic", all.get("diastolic")); q.put("pulse_rate", all.get("pulse"));
-        q.put("valid_id", all.containsKey("validId") ? "Yes" : "No"); q.put("consent", all.containsKey("consent") ? "Yes" : "No");
         try {
             blood.updateDonor(id, q);
-            features.editExtras(id, q);
-            blood.saveDonorDetails(id, details(all), userEmail(s));
-            boolean ok = blood.saveMedicalHistory(id, userEmail(s), all.get("medicalHistory"), all.get("recentTravel"), all.get("medication"), true);
-            if (donating) features.recordDonation(id, on, expiry, volume, blood.personnelIdByEmail(userEmail(s)));
-            ra.addFlashAttribute(ok ? "msg" : "warn", ok ? (donating ? "Record updated and donation recorded" : "Donor record updated") : "Donor updated." + NO_PERSONNEL);
+            features.saveScreening(id, m, prefilled);
+            boolean ok = blood.saveMedicalHistory(id, userEmail(s), all.get("medicalHistory"), all.get("recentTravel"), all.get("medication"), prefilled);
+            String unit = donating ? features.recordDonation(id, on, expiry, volume, blood.personnelIdByEmail(userEmail(s))) : null;
+            String msg = donating ? "Record updated and blood unit " + unit + " added" : addUnit ? "Donor record updated. Incomplete donation, so no blood unit was added." : "Donor record updated";
+            ra.addFlashAttribute(ok ? "msg" : "warn", ok ? msg : "Donor updated." + NO_PERSONNEL);
         } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save: " + e.getMostSpecificCause().getMessage()); }
         return back;
     }

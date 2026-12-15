@@ -6,9 +6,23 @@
     ["fn", "mn", "ln"].forEach(function (id) { el(id).addEventListener("input", function (e) { if (e.isTrusted) el("did").value = ""; }); });
     rec.addEventListener("reset", function () { el("did").value = ""; });
     el("don").addEventListener("change", function () {
-      var d = new Date(el("don").value + "T00:00:00Z"); if (isNaN(d)) return;
-      d.setUTCDate(d.getUTCDate() + 35); el("exp").value = d.toISOString().slice(0, 10);
+      var iso = PSDate.get(el("don")), d = new Date(iso + "T00:00:00Z"); if (!iso || isNaN(d)) return;
+      d.setUTCDate(d.getUTCDate() + 35); PSDate.set(el("exp"), d.toISOString().slice(0, 10));
     });
+    // Editing: a new blood unit is only added when the box is ticked; ticking it fills in sensible defaults.
+    var au = el("addUnit");
+    if (au) {
+      var post = rec.querySelector(".post"), pf = [].slice.call(post.querySelectorAll("input,select")).filter(function (n) { return n.type !== "hidden"; });
+      var sync = function () {
+        post.classList.toggle("off", !au.checked);
+        pf.forEach(function (n) { n.disabled = !au.checked; });
+        if (!au.checked) return;
+        if (!PSDate.get(el("don"))) { PSDate.set(el("don"), PSDate.today()); }
+        if (!el("vol").value) el("vol").value = 450;
+        el("dst").dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      au.addEventListener("change", sync); sync();
+    }
     if (rec.classList.contains("editing")) rec.querySelectorAll("[required]").forEach(function (n) { if (["fn", "ln", "bt"].indexOf(n.id) < 0) n.required = false; });
     var add = el("addDonor");
     if (add) add.addEventListener("click", function (e) {
@@ -26,7 +40,7 @@
         if (!d.id) return;
         set("fn", d.first_name); set("mn", d.middle_name); set("ln", d.last_name); set("ct", d.contact || "+63");
         set("sex", d.sex); set("bt", d.blood_type); set("ad", d.address);
-        if (d.birth_date) { var p = String(d.birth_date).slice(0, 10).split("-"); set("dd", p[2]); set("mm", p[1]); set("yy", p[0]); }
+        if (d.birth_date) { var p = String(d.birth_date).slice(0, 10).split("-"); set("dd", p[2]); set("mm", PSDate.MON[+p[1] - 1]); set("yy", p[0]); }
         el("did").value = d.id;
         if (!rec.classList.contains("editing")) return;
         var put = function (sel, v) { var n = rec.querySelector(sel); if (v == null || v === "") return; n.value = v; n.dispatchEvent(new Event("input", { bubbles: true })); };
@@ -37,6 +51,7 @@
           if (!x[1]) return; var t = rec.querySelector('[name="' + x[0] + '"]'); t.value = x[1]; t.classList.remove("hidden"); t.previousElementSibling.setAttribute("aria-expanded", "true");
         });
         el("vid").dispatchEvent(new Event("change", { bubbles: true }));
+        el("prefilled").value = "1";   // the saved record is in the form, so the server can trust what it receives
       }).catch(function () { });
   }
 
