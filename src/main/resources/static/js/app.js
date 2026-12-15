@@ -206,7 +206,7 @@ if (combo) {
     const type = o.dataset.t; shut(); input.value = type; filter();
     const PH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
     const ML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>';
-    const host = openPop('<div class="st-grid"><div class="st-l"><img src="' + combo.dataset.img + '" alt="Philippine Red Cross building">' +
+    const host = openPop('<div class="st-grid"><div class="st-l"><img src="' + combo.dataset.img + '" alt="Philippine Red Cross - Cagayan de Oro building">' +
         '<h3>Philippine Red Cross - Cagayan de Oro</h3><span class="st-open">Open 24/7</span>' +
         '<p class="st-addr">Capitol Compound, Barangay 27, Cagayan de Oro City</p>' +
         '<p class="st-c">' + PH + '<b>(088) 856-8855 / 0945-793-7888</b></p><p class="st-c">' + ML + '<b>mrbc@redcross.org.ph</b></p></div>' +
@@ -244,4 +244,15 @@ document.addEventListener("click", e => {
     const go = () => PSBlood.go("burst", from, () => f.submit());
     if (f.dataset.confirm) askConfirm(f.dataset.confirm).then(ok => { if (ok) go(); }); else go();
   }
+});
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-um]"), menu = document.querySelector(".um-list");
+  if (!menu) return;
+  if (t) { const open = menu.classList.toggle("hidden") === false; t.setAttribute("aria-expanded", String(open)); return; }
+  if (!e.target.closest(".um")) { menu.classList.add("hidden"); const b = document.querySelector("[data-um]"); if (b) b.setAttribute("aria-expanded", "false"); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const menu = document.querySelector(".um-list"), b = document.querySelector("[data-um]");
+  if (menu) menu.classList.add("hidden"); if (b) b.setAttribute("aria-expanded", "false");
 });

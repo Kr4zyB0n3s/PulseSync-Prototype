@@ -22,24 +22,24 @@
   <div class="sum"><h3>Today's Summary</h3>
    <div><span>Donors Screened</span><b th:text="${t.screened}">0</b></div>
    <div><span>Collections</span><b th:text="${s.donations_today}">0</b></div>
-   <div><span>Deferred</span><b th:text="${t.deferred}">0</b></div></div>
+   <div><span>Total Collection</span><b th:text="${s.donations_total}">0</b></div></div>
  </aside></div></div>
 <div class="page mb" th:if="${role == 'admin'}">
  <h2>Manage Banners</h2>
  <p>Manage the promotional banners displayed on the public <b>PulseSync Welcome Page</b> carousel. Use this section to announce upcoming bloodletting drives, urgent blood type appeals, or health advisories in Cagayan de Oro.</p>
  <form class="icard mb-up" th:action="@{/app/banners}" method="post" enctype="multipart/form-data" id="bnUp">
   <h3>Upload New Banner</h3>
-  <input type="hidden" name="active" value="true"><input type="hidden" name="back" value="dashboard"><input type="hidden" name="title" id="bnTitle" value="Banner">
-  <label class="btn light sm upl">Upload Image...<input name="image" id="bnFile" type="file" accept="image/png,image/jpeg" required hidden></label>
+  <div class="up-row"><input type="hidden" name="active" value="true"><input type="hidden" name="back" value="dashboard"><input type="hidden" name="title" id="bnTitle">
+  <label class="upl-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Upload image...</span><input name="image" id="bnFile" type="file" accept="image/png,image/jpeg" required class="vh"></label>
   <input id="bnName" class="upname" readonly placeholder=".png, .jpg" aria-label="Selected image">
-  <button class="btn sm">Add Banner</button></form>
+  <button class="btn sm">Add Banner</button></div></form>
  <div class="mb-list">
   <article class="icard" th:each="d : ${drives}">
-   <b th:text="${d.title}">Drive</b>
-   <p th:text="'Date: ' + ${d.date}"></p><p th:text="'Time: ' + ${d.time}"></p><p th:text="'Venue: ' + ${d.venue}"></p>
+   <div class="mb-head"><div class="cal"><small th:text="${d.day}">28</small><b th:text="${d.month}">Nov</b></div><b th:text="${d.title}">Drive</b></div>
+   <p><b>Date:</b> <span th:text="${d.date}"></span></p><p><b>Time:</b> <span th:text="${d.time}"></span></p><p class="venue"><b>Venue:</b> <span th:text="${d.venue}"></span></p>
    <div class="mb-acts">
-    <form th:action="@{/app/drives/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this blood drive?"><button class="iconbtn sm" title="Delete" aria-label="Delete">&#128465;</button></form>
-    <button type="button" class="iconbtn sm" title="Edit" aria-label="Edit" onclick="this.closest('article').querySelector('.mb-f').classList.toggle('hidden')">&#9998;</button>
+    <form th:action="@{/app/drives/{id}/delete(id=${d.id})}" method="post" data-confirm="Delete this blood drive?"><button class="iconbtn sm" title="Delete" aria-label="Delete"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></form>
+    <button type="button" class="iconbtn sm" title="Edit" aria-label="Edit" onclick="this.closest('article').querySelector('.mb-f').classList.toggle('hidden')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button>
     <form th:action="@{/app/drives/{id}/toggle(id=${d.id})}" method="post"><button class="tgl" th:classappend="${d.active} ? 'on'" th:text="${d.active} ? 'Active' : 'Hidden'">Active</button></form></div>
    <form class="mb-f hidden" th:action="@{/app/drives/{id}/edit(id=${d.id})}" method="post">
     <input name="title" th:value="${d.title}" required aria-label="Title"><input name="date" type="date" th:value="${d.iso}" required aria-label="Date">
@@ -47,6 +47,48 @@
     <button class="btn sm">Save</button></form>
   </article>
  </div>
+
+ <details class="bnd"><summary>Manage uploaded banners</summary>
+<div class="bn-wrap" id="bn" th:attr="data-addurl=@{/app/banners},data-editurl=@{/app/banners/}">
+  <section>
+   <div class="bn-list">
+    <p class="bn-empty" th:if="${#lists.isEmpty(banners)}">No banners yet. Add one with Upload New Banner above.</p>
+    <article class="bn-row" th:each="b, st : ${banners}" th:classappend="${!b.active} ? 'off'"
+             th:attr="data-id=${b.id},data-title=${b.title},data-subtitle=${b.subtitle},data-theme=${b.theme},data-icon=${b.icon},data-image=${b.image_url},data-active=${b.active}">
+     <div class="bn-prev" th:classappend="${b.theme}" th:style="${!#strings.isEmpty(b.image_url)} ? 'background-image:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.6)),url(\'' + ${b.image_url} + '\');color:#fff' : null" th:text="${b.title}">Title</div>
+     <div><h3 th:text="${b.title}">Title</h3><p th:text="${b.subtitle}">Subtitle</p>
+      <small th:text="${b.active} ? 'Shown on home page' : 'Hidden'">Shown</small></div>
+     <div class="bn-acts">
+      <form th:action="@{/app/banners/{id}/move(id=${b.id},dir='up')}" method="post"><button class="btn ghost" th:disabled="${st.first}" aria-label="Move up">&uarr;</button></form>
+      <form th:action="@{/app/banners/{id}/move(id=${b.id},dir='down')}" method="post"><button class="btn ghost" th:disabled="${st.last}" aria-label="Move down">&darr;</button></form>
+      <button type="button" class="btn ghost" data-edit>Edit</button>
+      <form th:action="@{/app/banners/{id}/toggle(id=${b.id})}" method="post"><button class="btn ghost" th:text="${b.active} ? 'Hide' : 'Show'">Hide</button></form>
+      <form th:action="@{/app/banners/{id}/delete(id=${b.id})}" method="post" data-confirm="Delete this banner? This cannot be undone."><button class="btn danger">Delete</button></form>
+     </div>
+    </article>
+   </div>
+  </section>
+
+  <form class="bn-form hidden" id="bnForm" th:action="@{/app/banners}" method="post" enctype="multipart/form-data" data-no-enter>
+   <h2 id="bnHead">Add a banner</h2>
+   <div class="field"><label for="bt1">Title</label><input id="bt1" name="title" maxlength="60" required></div>
+   <div class="field"><label for="bs1">Subtitle <span class="opt">(Optional)</span></label><input id="bs1" name="subtitle" maxlength="120"></div>
+   <div class="field"><label>Colour</label>
+    <div class="themes">
+     <label><input type="radio" name="theme" value="s1" checked><span class="t1" title="Blush"></span></label>
+     <label><input type="radio" name="theme" value="s2"><span class="t2" title="Mint"></span></label>
+     <label><input type="radio" name="theme" value="s3"><span class="t3" title="Rose"></span></label>
+     <label><input type="radio" name="theme" value="s4"><span class="t4" title="Peach"></span></label></div></div>
+   <div class="field"><label for="bi1">Icon</label>
+    <select id="bi1" name="icon" data-pill><option value="heart">Heart</option><option value="drop">Blood drop</option><option value="cross">Cross</option></select></div>
+   <div class="field"><label for="bg1">Background image link <span class="opt">(Optional)</span></label><input id="bg1" name="imageUrl" type="text" inputmode="url" placeholder="https://..."></div>
+   <div class="field"><label for="bu1">Or upload an image <span class="opt">(.png, .jpg, max 2 MB)</span></label><input id="bu1" name="image" type="file" accept="image/png,image/jpeg"></div>
+   <label class="check"><input type="checkbox" name="active" value="true" id="ba1" checked> Show on the home page</label>
+   <div class="btns" style="margin-top:1rem"><button type="button" class="btn ghost" id="bnCancel" hidden>Cancel edit</button><button class="btn" id="bnSave">Add banner</button></div>
+  </form>
+ </div>
+ </details>
 </div>
-<script>document.getElementById("bnFile")&&document.getElementById("bnFile").addEventListener("change",function(){var f=this.files[0];if(!f)return;document.getElementById("bnName").value=f.name;document.getElementById("bnTitle").value=f.name.replace(/\.[^.]+$/,"").slice(0,60)||"Banner";});</script>
-<div th:replace="~{fragments :: flash}"></div></body></html>
+<script>document.getElementById("bnFile")&&document.getElementById("bnFile").addEventListener("change",function(){var f=this.files[0];if(!f)return;document.getElementById("bnName").value=f.name;var t=document.getElementById("bnTitle");if(!t.value)t.value=f.name.replace(/\.[^.]+$/,"").slice(0,60)||"Banner";});</script>
+<div th:replace="~{fragments :: flash}"></div>
+<script th:src="@{/js/banners.js(v=13)}" defer></script></body></html>

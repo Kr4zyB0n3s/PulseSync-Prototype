@@ -124,7 +124,7 @@
     var f = t.form; if (!f || !f.hasAttribute("data-no-enter")) return;
     e.preventDefault();
     var fields = [].filter.call(f.querySelectorAll("input,textarea,button.ps-sel-btn"), function (el) {
-      if (el.disabled || el.readOnly || el.offsetParent === null) return false;      // skips hidden / collapsed fields
+      if (el.disabled || el.readOnly || el.offsetParent === null) return false;
       if (el.tagName === "INPUT") return !/^(hidden|submit|button|reset|checkbox|radio)$/.test(el.type);
       return true;
     });
@@ -137,7 +137,7 @@
     f.dataset.sent = "1";
     setTimeout(function () { f.querySelectorAll("button:not([type=button]):not([type=reset]),input[type=submit]").forEach(function (b) { b.disabled = true; }); }, 0);
   });
-  window.addEventListener("pageshow", function () {            // back button: make the form usable again
+  window.addEventListener("pageshow", function () {
     document.querySelectorAll("form[data-no-enter]").forEach(function (f) {
       f.dataset.sent = ""; f.querySelectorAll("button[disabled]").forEach(function (b) { b.disabled = false; });
     });

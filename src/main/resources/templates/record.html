@@ -2,10 +2,10 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Record')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
-<form id="rec" th:action="@{/app/record}" method="post" data-no-enter th:attr="data-prefill=${prefill},data-record=@{/app/donors/}">
+<form id="rec" th:action="${editing} ? @{/app/record/{id}/edit(id=${prefill})} : @{/app/record}" th:classappend="${editing} ? 'editing'" method="post" data-no-enter th:attr="data-prefill=${prefill},data-record=@{/app/donors/}">
 <input type="hidden" name="donorId" id="did">
-<div class="pagehead"><h1>Donor Information</h1>
- <div class="acts"><button class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
+<div class="pagehead"><h1 th:text="${editing} ? 'Edit Donor Record' : 'Donor Information'">Donor Information</h1>
+ <div class="acts" th:unless="${editing}"><button id="addDonor" class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
   <button class="btn light sm" type="reset">Refresh</button></div></div>
 <div class="sheet">
  <div class="cols">
@@ -56,16 +56,16 @@
  <div id="verdict" class="verdict" role="status" aria-live="polite"><span class="ico"></span><div id="vtext">Fill in the donor details to see if they are eligible.</div></div>
  <div class="end"><button class="btn">Save</button></div>
 
- <h2 class="post-h">Post-Donation Information</h2>
+ <div class="post-card"><h2>Post-Donation Information</h2>
  <div class="post">
-  <div class="field"><label for="don">Date of Donation</label><input id="don" name="donationDate" type="date" th:value="${today}" th:max="${today}"></div>
-  <div class="field"><label for="exp">Estimated Expiry</label><input id="exp" name="expiryDate" type="date" th:value="${expiryDefault}"></div>
-  <div class="field"><label for="vol">Blood Volume</label><div class="unit"><input id="vol" name="volume" type="number" min="100" max="600" value="450"><span>mL</span></div></div>
+  <div class="field"><label for="don">Date of Donation</label><input id="don" name="donationDate" type="date" th:value="${editing} ? '' : ${today}" th:max="${today}"></div>
+  <div class="field"><label for="exp">Estimated Expiry</label><input id="exp" name="expiryDate" type="date" th:value="${editing} ? '' : ${expiryDefault}"></div>
+  <div class="field"><label for="vol">Blood Volume</label><div class="unit"><input id="vol" name="volume" type="number" min="100" max="600" th:value="${editing} ? '' : 450"><span>mL</span></div></div>
   <div class="field"><label for="bag">Unit / Bag</label><input id="bag" name="bagNo" maxlength="30" placeholder="Bag number"></div>
-  <div class="field"><label for="dst">Status</label><select id="dst" name="donationStatus" data-pill><option>Complete</option><option>Incomplete</option></select></div>
-  <p class="thanks">One bag of blood can save up to three lives.<br>Thank you for making a difference.</p>
+  <div class="field"><label for="dst">Status</label><select id="dst" name="donationStatus" data-pill><option value="" th:if="${editing}">&ndash;</option><option>Complete</option><option>Incomplete</option></select></div>
+  <div class="post-art"><p class="thanks">One bag of blood can save up to three lives.<br>Thank you for making a difference.</p><img th:src="@{/img/pdi-illustration.png}" alt="Doctor and nurse illustration" width="200" height="200"></div>
  </div>
- <div class="end"><button class="btn">Save</button></div>
+ <div class="end"><button class="btn">Save</button></div></div>
 </div></form>
 <div th:replace="~{fragments :: flash}"></div>
-<script th:src="@{/js/features.js(v=1)}" defer></script></body></html>
+<script th:src="@{/js/features.js(v=2)}" defer></script></body></html>

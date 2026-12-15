@@ -9,6 +9,18 @@
       var d = new Date(el("don").value + "T00:00:00Z"); if (isNaN(d)) return;
       d.setUTCDate(d.getUTCDate() + 35); el("exp").value = d.toISOString().slice(0, 10);
     });
+    if (rec.classList.contains("editing")) rec.querySelectorAll("[required]").forEach(function (n) { if (["fn", "ln", "bt"].indexOf(n.id) < 0) n.required = false; });
+    var add = el("addDonor");
+    if (add) add.addEventListener("click", function (e) {
+      var miss = [["fn", "first name"], ["ln", "last name"], ["bt", "blood type"], ["sex", "sex"], ["bd", "date of birth"], ["ad", "address"]]
+        .filter(function (x) { return !el(x[0]).value.trim(); }).map(function (x) { return x[1]; });
+      if (!miss.length) return;
+      e.preventDefault();
+      var m = document.createElement("div"); m.className = "modal-back srv";
+      m.innerHTML = '<div class="modal" role="alertdialog"><span class="ico bad">!</span><p></p><div class="acts"><button type="button" class="btn ghost sm" data-close>Close</button></div></div>';
+      m.querySelector("p").textContent = "To add a donor, fill in: " + miss.join(", ") + ".";
+      document.body.appendChild(m);
+    });
     if (rec.dataset.prefill) fetch(rec.dataset.record + encodeURIComponent(rec.dataset.prefill) + "/record")
       .then(function (r) { return r.json(); }).then(function (d) {
         if (!d.id) return;
@@ -16,10 +28,18 @@
         set("sex", d.sex); set("bt", d.blood_type); set("ad", d.address);
         if (d.birth_date) { var p = String(d.birth_date).slice(0, 10).split("-"); set("dd", p[2]); set("mm", p[1]); set("yy", p[0]); }
         el("did").value = d.id;
+        if (!rec.classList.contains("editing")) return;
+        var put = function (sel, v) { var n = rec.querySelector(sel); if (v == null || v === "") return; n.value = v; n.dispatchEvent(new Event("input", { bubbles: true })); };
+        put("#age", d.age != null ? d.age : d.age_recorded); put(".sys", d.bp_systolic); put(".dia", d.bp_diastolic); put(".pul", d.pulse_rate);
+        put("#tp", d.temperature); put("#ht", d.height); put("#wt", d.weight); put("#hb", d.hemoglobin); put("#rm", d.remarks);
+        el("vid").checked = !!d.valid_id; el("con").checked = !!d.consent;
+        [["medicalHistory", d.medical_history], ["recentTravel", d.recent_travel], ["medication", d.medication], ["vices", d.vices]].forEach(function (x) {
+          if (!x[1]) return; var t = rec.querySelector('[name="' + x[0] + '"]'); t.value = x[1]; t.classList.remove("hidden"); t.previousElementSibling.setAttribute("aria-expanded", "true");
+        });
+        el("vid").dispatchEvent(new Event("change", { bubbles: true }));
       }).catch(function () { });
   }
 
-  /* Blood Unit Directory */
   var dir = document.querySelector(".udir"); if (!dir) return;
   var all = window.PS_UNITS || [], page = 0, cur = null, PER = 5;
   var q = document.getElementById("uq"), type = document.getElementById("ut"), list = document.getElementById("ul"), detail = document.getElementById("ud");

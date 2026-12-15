@@ -30,7 +30,7 @@
       apply(); paint();
     });
     var host = document.querySelector(".bar") || document.querySelector(".topbar");
-    if (host) { var f = host.querySelector("form"); host.insertBefore(btn, f); } else { btn.classList.add("float"); document.body.appendChild(btn); }
+    if (host) { var f = host.querySelector(".um") || host.querySelector("form"); host.insertBefore(btn, f && f.parentNode === host ? f : null); } else { btn.classList.add("float"); document.body.appendChild(btn); }
     paint(); window.addEventListener("resize", paint);
   });
 })();

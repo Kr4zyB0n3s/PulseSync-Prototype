@@ -18,6 +18,13 @@ public class BloodService {
 
     public static final int SHELF_DAYS = 35;
 
+    private static final String INV = "(select t.blood_type, coalesce(sum(u.units), 0)::int as units, "
+            + "coalesce(sum(u.units) filter (where u.blood_status = 'Reserved'), 0)::int as reserved "
+            + "from unnest(array['A+','A-','B+','B-','AB+','AB-','O+','O-']) as t(blood_type) "
+            + "left join donations d on d.blood_type = t.blood_type "
+            + "left join blood_unit u on u.donation_id = d.donations_id and u.blood_status in ('Available','Reserved') "
+            + "and u.blood_expiry_date >= current_date group by t.blood_type) inv";
+
     @jakarta.annotation.PostConstruct
     void initScreenings() {
         try {
@@ -67,7 +74,7 @@ public class BloodService {
     }
 
     public int stockOf(String type) {
-        List<Integer> r = db.queryForList("select units from blood_inventory where blood_type = ?", Integer.class, type);
+        List<Integer> r = db.queryForList("select units from " + INV + " where blood_type = ?", Integer.class, type);
         return r.isEmpty() || r.get(0) == null ? 0 : r.get(0);
     }
 
@@ -77,17 +84,16 @@ public class BloodService {
     }
 
     public List<Map<String, Object>> searchType(String q) {
-        return db.queryForList("select * from blood_inventory where blood_type ilike ? order by blood_type", q.trim() + "%");
+        return db.queryForList("select * from " + INV + " where blood_type ilike ? order by blood_type", q.trim() + "%");
     }
-    public List<Map<String, Object>> inventory() { return db.queryForList("select * from blood_inventory order by blood_type"); }
-    public List<Map<String, Object>> lowStock() { return db.queryForList("select * from blood_inventory where units < ? order by units", LOW); }
+    public List<Map<String, Object>> inventory() { return db.queryForList("select * from " + INV + " order by blood_type"); }
+    public List<Map<String, Object>> lowStock() { return db.queryForList("select * from " + INV + " where units < ? order by units", LOW); }
     public Map<String, Object> summary() {
-        return db.queryForMap("""
-            select (select count(*) from donations where donated_on = current_date) as donations_today,
-                   (select coalesce(sum(units),0) from donations where donated_on = current_date) as units_today,
-                   (select coalesce(sum(units),0) from blood_inventory) as total_units,
-                   (select count(*) from donors) as donors,
-                   (select count(*) from donations) as donations_total""");
+        return db.queryForMap("select (select count(*) from donations where donated_on = current_date) as donations_today, "
+                + "(select coalesce(sum(units),0) from donations where donated_on = current_date) as units_today, "
+                + "(select coalesce(sum(units),0) from " + INV + ") as total_units, "
+                + "(select count(*) from donors) as donors, "
+                + "(select count(*) from donations) as donations_total");
     }
 
     public List<Map<String, Object>> donors() {
@@ -100,11 +106,17 @@ public class BloodService {
 
 
     @Transactional
-    public void record(String donorId, int units, LocalDate date) {
+    public String record(String donorId, int units, LocalDate date) {
         String type = db.queryForObject("select blood_type from donors where donors_id = ?", String.class, donorId);
-        db.update("insert into donations (donors_id, blood_type, units, donated_on) values (?,?,?,?)", donorId, type, units, date);
-        db.update("update blood_inventory set units = units + ? where blood_type = ?", units, type);
+        String donationId = db.queryForObject("insert into donations (donors_id, blood_type, units, donated_on) values (?,?,?,?) returning donations_id",
+                String.class, donorId, type, units, date);
         db.update("update donors set last_donation = ? where donors_id = ?", date, donorId);
+        return donationId;
+    }
+
+    public String nextBloodId() {
+        Integer n = db.queryForObject("select coalesce(max(cast(substring(blood_id from '^BU-(\\d+)$') as int)), 0) from blood_unit", Integer.class);
+        return "BU-" + String.format("%03d", (n == null ? 0 : n) + 1);
     }
 
     public List<String> deferralReasons(String sex, int age, int sys, int dia, int pulse, double temp, double weight, double hb, boolean validId, boolean consent) {
@@ -135,7 +147,7 @@ public class BloodService {
     @Transactional
     public String findOrCreateDonor(String first, String middle, String last, String type, String contact, String sex, String dob, String address) {
         List<String> found = db.queryForList("select donors_id from donors where lower(first_name) = lower(?) and lower(coalesce(middle_name,'')) = lower(?) "
-                + "and lower(last_name) = lower(?) and blood_type = ? and coalesce(contact,'') = ? limit 1",
+                        + "and lower(last_name) = lower(?) and blood_type = ? and coalesce(contact,'') = ? limit 1",
                 String.class, first.trim(), nz(middle), last.trim(), type, nz(contact));
         if (!found.isEmpty()) return found.get(0);
         String sx = blank(sex), d = dateOrNull(dob), ad = blank(address);
@@ -194,7 +206,6 @@ public class BloodService {
         try { return db.queryForList("select email from user_roles where role = 'staff' order by email"); }
         catch (DataAccessException e) { return List.of(); }
     }
-    public void adjust(String type, int delta) { db.update("update blood_inventory set units = greatest(units + ?, 0) where blood_type = ?", delta, type); }
     @Transactional
     public void deleteDonor(String id) {
         db.update("delete from medical_history where donor_id = ?", id);
@@ -209,12 +220,12 @@ public class BloodService {
 
     public Map<String, Object> overview() {
         Map<String, Object> o = new java.util.HashMap<>();
-        o.put("total_units", count("select coalesce(sum(units),0) from blood_inventory"));
-        o.put("reserved", count("select coalesce(sum(least(reserved, units)),0) from blood_inventory"));
+        o.put("total_units", count("select coalesce(sum(units),0) from " + INV));
+        o.put("reserved", count("select coalesce(sum(least(reserved, units)),0) from " + INV));
         o.put("dispatched", count("select coalesce(sum(units),0) from dispatches"));
         o.put("requests", count("select count(*) from dispatches"));
         o.put("donors", count("select count(*) from donors"));
-        o.put("low", count("select count(*) from blood_inventory where units < " + LOW));
+        o.put("low", count("select count(*) from " + INV + " where units < " + LOW));
         return o;
     }
 
@@ -227,15 +238,22 @@ public class BloodService {
         } catch (DataAccessException e) { return List.of(); }
     }
 
+    private int move(String type, int n, String from, String to) {
+        return db.update("update blood_unit set blood_status = ? where blood_id in ("
+                + "select u.blood_id from blood_unit u join donations d on d.donations_id = u.donation_id "
+                + "where d.blood_type = ? and u.blood_status in (" + from + ") and u.blood_expiry_date >= current_date "
+                + "order by (u.blood_status = 'Reserved'), u.blood_expiry_date, u.blood_id limit ?)", to, type, n);
+    }
+
     @Transactional
     public void adjustStock(String type, int units, String action) {
         switch (action) {
             case "dispatch" -> {
-                db.update("update blood_inventory set units = greatest(units - ?, 0), reserved = least(reserved, greatest(units - ?, 0)) where blood_type = ?", units, units, type);
-                db.update("insert into dispatches (blood_type, units) values (?, ?)", type, units);
+                int n = move(type, units, "'Available','Reserved'", "Dispatched");
+                if (n > 0) db.update("insert into dispatches (blood_type, units) values (?, ?)", type, n);
             }
-            case "reserve" -> db.update("update blood_inventory set reserved = least(reserved + ?, units) where blood_type = ?", units, type);
-            case "release" -> db.update("update blood_inventory set reserved = greatest(reserved - ?, 0) where blood_type = ?", units, type);
+            case "reserve" -> move(type, units, "'Available'", "Reserved");
+            case "release" -> move(type, units, "'Reserved'", "Available");
             default -> throw new IllegalArgumentException("Unknown action");
         }
     }

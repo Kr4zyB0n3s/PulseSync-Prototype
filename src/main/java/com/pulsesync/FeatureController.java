@@ -20,7 +20,7 @@ public class FeatureController {
     public FeatureController(FeatureService features) { this.features = features; }
 
     @PostMapping("/app/inventory/unit/{id}")
-    public String updateUnit(@PathVariable long id, @RequestParam String status,
+    public String updateUnit(@PathVariable String id, @RequestParam String status,
                              @RequestParam(defaultValue = "") String remarks, RedirectAttributes ra) {
         try {
             String err = features.updateUnit(id, status, remarks.trim());
@@ -30,7 +30,7 @@ public class FeatureController {
     }
 
     @PostMapping("/app/inventory/unit/{id}/delete")
-    public String deleteUnit(@PathVariable long id, RedirectAttributes ra) {
+    public String deleteUnit(@PathVariable String id, RedirectAttributes ra) {
         try {
             String err = features.deleteUnit(id);
             ra.addFlashAttribute(err == null ? "msg" : "warn", err == null ? "Blood unit deleted" : err);

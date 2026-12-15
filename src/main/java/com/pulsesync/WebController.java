@@ -60,7 +60,6 @@ public class WebController {
         if (!TYPES.contains(type)) return Map.of("error", "Unknown blood type");
         int units = blood.stockOf(type);
         String status = units == 0 ? "Out of stock" : (units < BloodService.LOW ? "Low stock" : "Available");
-        // inventory only stores total units per type, so the component split is an estimate of that total
         int whole = Math.round(units * 0.43f), packed = Math.round(units * 0.33f), plate = Math.round(units * 0.14f);
         int plasma = Math.max(0, units - whole - packed - plate);
         List<Map<String, Object>> parts = List.of(
@@ -157,11 +156,13 @@ public class WebController {
         m.addAttribute("t", blood.screeningToday());
         m.addAttribute("latest", blood.donations());
         m.addAttribute("drives", features.drives(false));
+        m.addAttribute("banners", blood.banners());
         return "dashboard";
     }
 
     @GetMapping("/app/record")
-    public String record(@RequestParam(defaultValue = "") String donor, Model m) {
+    public String record(@RequestParam(defaultValue = "") String donor, @RequestParam(defaultValue = "false") boolean edit, Model m) {
+        m.addAttribute("editing", edit && !donor.isBlank());
         m.addAttribute("prefill", donor);
         m.addAttribute("expiryDefault", LocalDate.now().plusDays(BloodService.SHELF_DAYS));
         m.addAttribute("active", "record");
@@ -199,18 +200,18 @@ public class WebController {
                                      @RequestParam(defaultValue = "") String lastName, @RequestParam(defaultValue = "") String bloodType,
                                      @RequestParam(defaultValue = "") String contact, @RequestParam Map<String, String> all, HttpSession s, RedirectAttributes ra) {
         if (firstName.isBlank() || lastName.isBlank() || !TYPES.contains(bloodType)) {
-            ra.addFlashAttribute("msg", "Enter the donor's first name, last name and blood type first.");
+            ra.addFlashAttribute("warn", "Enter the donor's first name, last name and blood type first.");
             return "redirect:/app/record";
         }
         String phone = normalizeContact(contact);
-        if (phone == null) { ra.addFlashAttribute("msg", BAD_CONTACT); return "redirect:/app/record"; }
+        if (phone == null) { ra.addFlashAttribute("warn", BAD_CONTACT); return "redirect:/app/record"; }
         try {
             String id = blood.findOrCreateDonor(firstName, middleName, lastName, bloodType, phone, all.get("sex"), all.get("birthDate"), all.get("address"));
-            if (id == null) { ra.addFlashAttribute("msg", NEED_DETAILS); return "redirect:/app/record"; }
+            if (id == null) { ra.addFlashAttribute("warn", NEED_DETAILS); return "redirect:/app/record"; }
             boolean ok = blood.saveDonorDetails(id, details(all), userEmail(s));
             features.saveExtras(id, all);
             ra.addFlashAttribute("msg", "Donor added (" + id + ")." + (ok ? "" : NO_PERSONNEL));
-        } catch (DataAccessException e) { ra.addFlashAttribute("msg", "Could not save the donor: " + e.getMostSpecificCause().getMessage()); }
+        } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save the donor: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/record";
     }
 
@@ -224,7 +225,7 @@ public class WebController {
                              @RequestParam Map<String, String> all, HttpSession s, RedirectAttributes ra) {
         if (!TYPES.contains(bloodType)) { ra.addFlashAttribute("msg", "Choose a valid blood type."); return "redirect:/app/record"; }
         String phone = normalizeContact(contact);
-        if (phone == null) { ra.addFlashAttribute("msg", BAD_CONTACT); return "redirect:/app/record"; }
+        if (phone == null) { ra.addFlashAttribute("warn", BAD_CONTACT); return "redirect:/app/record"; }
         List<String> why = blood.deferralReasons(sex, age, systolic, diastolic, pulse, temperature, weight, hemoglobin, validId, consent);
         LocalDate donatedOn = date(all.get("donationDate"), LocalDate.now());
         LocalDate expiry = date(all.get("expiryDate"), donatedOn == null ? null : donatedOn.plusDays(BloodService.SHELF_DAYS));
@@ -232,25 +233,67 @@ public class WebController {
         int volume = vol.matches("\\d{3}") ? Integer.parseInt(vol) : 0;
         boolean complete = !"Incomplete".equals(all.get("donationStatus"));
         if (donatedOn == null || donatedOn.isAfter(LocalDate.now()) || expiry == null || !expiry.isAfter(donatedOn) || volume < 100 || volume > 600) {
-            ra.addFlashAttribute("msg", "Check the post-donation details: the date cannot be in the future, expiry must be after it, and volume must be 100-600 mL. Nothing was recorded.");
+            ra.addFlashAttribute("warn", "Check the post-donation details: the date cannot be in the future, expiry must be after it, and volume must be 100-600 mL. Nothing was recorded.");
             return "redirect:/app/record";
         }
         blood.logScreening(why.isEmpty());
         if (!why.isEmpty()) {
-            ra.addFlashAttribute("msg", "Donor not eligible: " + String.join("; ", why) + ". Nothing was recorded.");
+            ra.addFlashAttribute("warn", "Donor not eligible: " + String.join("; ", why) + ". Nothing was recorded.");
             return "redirect:/app/record";
         }
         try {
             String chosen = all.getOrDefault("donorId", "");
             String donor = !chosen.isBlank() && features.donorExists(chosen) ? chosen
                     : blood.findOrCreateDonor(firstName, middleName, lastName, bloodType, phone, sex, all.get("birthDate"), all.get("address"));
-            if (donor == null) { ra.addFlashAttribute("msg", NEED_DETAILS + " Nothing was recorded."); return "redirect:/app/record"; }
+            if (donor == null) { ra.addFlashAttribute("warn", NEED_DETAILS + " Nothing was recorded."); return "redirect:/app/record"; }
             boolean ok = blood.saveDonorDetails(donor, details(all), userEmail(s));
             features.saveExtras(donor, all);
-            if (complete) features.recordDonation(donor, donatedOn, expiry, volume, blankToNull(all.get("bagNo")));
+            if (complete) features.recordDonation(donor, donatedOn, expiry, volume, blood.personnelIdByEmail(userEmail(s)));
             ra.addFlashAttribute("msg", (complete ? "Donation recorded. Donor is eligible." : "Donor saved. Incomplete donation, so no unit was added to stock.") + (ok ? "" : NO_PERSONNEL));
-        } catch (DataAccessException e) { ra.addFlashAttribute("msg", "Could not save: " + e.getMostSpecificCause().getMessage()); }
+        } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save: " + e.getMostSpecificCause().getMessage()); }
         return "redirect:/app/record";
+    }
+
+    @PostMapping("/app/record/{id}/edit")
+    public String editRecord(@PathVariable String id, @RequestParam Map<String, String> all, HttpSession s, RedirectAttributes ra) {
+        String type = all.getOrDefault("bloodType", "");
+        String back = "redirect:/app/record?edit=true&donor=" + java.net.URLEncoder.encode(id, java.nio.charset.StandardCharsets.UTF_8);
+        if (all.getOrDefault("firstName", "").isBlank() || all.getOrDefault("lastName", "").isBlank() || !TYPES.contains(type)) {
+            ra.addFlashAttribute("warn", "A first name, last name and valid blood type are required."); return back; }
+        String phone = normalizeContact(all.get("contact"));
+        if (phone == null) { ra.addFlashAttribute("warn", BAD_CONTACT); return back; }
+
+        boolean donating = !all.getOrDefault("donationDate", "").isBlank() && !"Incomplete".equals(all.get("donationStatus"));
+        LocalDate on = null, expiry = null;
+        int volume = 450;
+        if (donating) {
+            try {
+                on = LocalDate.parse(all.get("donationDate"));
+                expiry = date(all.get("expiryDate"), on.plusDays(BloodService.SHELF_DAYS));
+                if (!all.getOrDefault("volume", "").isBlank()) volume = Integer.parseInt(all.get("volume").trim());
+                List<String> why = blood.deferralReasons(all.get("sex"), Integer.parseInt(all.get("age")), Integer.parseInt(all.get("systolic")),
+                        Integer.parseInt(all.get("diastolic")), Integer.parseInt(all.get("pulse")), Double.parseDouble(all.get("temperature")),
+                        Double.parseDouble(all.get("weight")), Double.parseDouble(all.get("hemoglobin")), all.containsKey("validId"), all.containsKey("consent"));
+                if (!why.isEmpty()) { ra.addFlashAttribute("warn", "Donor not eligible: " + String.join("; ", why) + ". Nothing was saved."); return back; }
+            } catch (RuntimeException e) { ra.addFlashAttribute("warn", "To record a donation, complete the eligibility check first. Nothing was saved."); return back; }
+            if (on.isAfter(LocalDate.now()) || expiry == null || !expiry.isAfter(on) || volume < 100 || volume > 600) {
+                ra.addFlashAttribute("warn", "Check the post-donation date, expiry and volume (100-600 mL). Nothing was saved."); return back; }
+        }
+
+        Map<String, String> q = new java.util.HashMap<>(all);
+        q.putAll(details(all));
+        q.put("type", type); q.put("contact", phone);
+        q.put("bp_systolic", all.get("systolic")); q.put("bp_diastolic", all.get("diastolic")); q.put("pulse_rate", all.get("pulse"));
+        q.put("valid_id", all.containsKey("validId") ? "Yes" : "No"); q.put("consent", all.containsKey("consent") ? "Yes" : "No");
+        try {
+            blood.updateDonor(id, q);
+            features.editExtras(id, q);
+            blood.saveDonorDetails(id, details(all), userEmail(s));
+            boolean ok = blood.saveMedicalHistory(id, userEmail(s), all.get("medicalHistory"), all.get("recentTravel"), all.get("medication"), true);
+            if (donating) features.recordDonation(id, on, expiry, volume, blood.personnelIdByEmail(userEmail(s)));
+            ra.addFlashAttribute(ok ? "msg" : "warn", ok ? (donating ? "Record updated and donation recorded" : "Donor record updated") : "Donor updated." + NO_PERSONNEL);
+        } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save: " + e.getMostSpecificCause().getMessage()); }
+        return back;
     }
 
     private static LocalDate date(String v, LocalDate fallback) {
@@ -320,23 +363,6 @@ public class WebController {
     @ResponseBody
     public Map<String, Object> donorRecord(@PathVariable String id) { return blood.donorRecord(id); }
 
-    @PostMapping("/app/donors/{id}/edit")
-    public String editDonor(@PathVariable String id, @RequestParam Map<String, String> p, HttpSession s, RedirectAttributes ra) {
-        if (p.getOrDefault("firstName", "").isBlank() || p.getOrDefault("lastName", "").isBlank() || !TYPES.contains(p.get("type"))) {
-            ra.addFlashAttribute("warn", "A first name, last name and valid blood type are required."); return "redirect:/app/donors"; }
-        String phone = normalizeContact(p.get("contact"));
-        if (phone == null) { ra.addFlashAttribute("warn", BAD_CONTACT); return "redirect:/app/donors"; }
-        Map<String, String> q = new java.util.HashMap<>(p);
-        q.put("contact", phone);
-        try {
-            blood.updateDonor(id, q);
-            features.editExtras(id, q);
-            boolean ok = blood.saveMedicalHistory(id, userEmail(s), p.get("medical_history"), p.get("recent_travel"), p.get("medication"), true);
-            ra.addFlashAttribute(ok ? "msg" : "warn", ok ? "Donor record updated" : "Donor updated." + NO_PERSONNEL);
-        } catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save: " + e.getMostSpecificCause().getMessage()); }
-        return "redirect:/app/donors";
-    }
-
     @PostMapping("/app/donors")
     public String addDonor(@RequestParam String firstName, @RequestParam(defaultValue = "") String middleName, @RequestParam String lastName,
                            @RequestParam String type, @RequestParam(defaultValue = "") String contact, @RequestParam(defaultValue = "") String sex,
@@ -383,10 +409,8 @@ public class WebController {
     private static final java.util.regex.Pattern IMG = java.util.regex.Pattern.compile("^(https?://|/)[^\\s'\"()<>\\\\]+$");
 
     @GetMapping("/app/banners")
-    public String banners(Model m) {
-        m.addAttribute("active", "banners");
-        m.addAttribute("banners", blood.banners());
-        return "banners";
+    public String banners() {
+        return "redirect:/app/dashboard";
     }
 
     private static String bannerError(String title, String subtitle, String theme, String icon, String image) {
@@ -412,7 +436,7 @@ public class WebController {
                             @RequestParam(defaultValue = "s1") String theme, @RequestParam(defaultValue = "heart") String icon,
                             @RequestParam(defaultValue = "") String imageUrl, @RequestParam(defaultValue = "false") boolean active,
                             @RequestParam(required = false) MultipartFile image, @RequestParam(defaultValue = "") String back, RedirectAttributes ra) {
-        String next = back.equals("dashboard") ? "redirect:/app/dashboard" : "redirect:/app/banners";
+        String next = "redirect:/app/dashboard";
         title = title.trim(); subtitle = subtitle.trim(); String img = blankToNull(imageUrl);
         String err = bannerError(title, subtitle, theme, icon, img);
         if (err != null) { ra.addFlashAttribute("warn", err); return next; }
@@ -429,31 +453,31 @@ public class WebController {
                              @RequestParam(required = false) MultipartFile image, RedirectAttributes ra) {
         title = title.trim(); subtitle = subtitle.trim(); String img = blankToNull(imageUrl);
         String err = bannerError(title, subtitle, theme, icon, img);
-        if (err != null) { ra.addFlashAttribute("warn", err); return "redirect:/app/banners"; }
+        if (err != null) { ra.addFlashAttribute("warn", err); return "redirect:/app/dashboard"; }
         try { img = upload(image, img); blood.updateBanner(id, title, subtitle, theme, icon, img, active); ra.addFlashAttribute("msg", "Banner updated"); }
         catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not save the banner. Check the database connection."); }
         catch (java.io.IOException | IllegalArgumentException e) { ra.addFlashAttribute("warn", "Upload a PNG or JPG image."); }
-        return "redirect:/app/banners";
+        return "redirect:/app/dashboard";
     }
 
     @PostMapping("/app/banners/{id}/toggle")
     public String toggleBanner(@PathVariable long id, RedirectAttributes ra) {
         try { blood.toggleBanner(id); ra.addFlashAttribute("msg", "Banner visibility changed"); }
         catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not update the banner."); }
-        return "redirect:/app/banners";
+        return "redirect:/app/dashboard";
     }
 
     @PostMapping("/app/banners/{id}/move")
     public String moveBanner(@PathVariable long id, @RequestParam String dir, RedirectAttributes ra) {
         try { blood.moveBanner(id, dir.equals("up") ? -1 : 1); }
         catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not reorder the banner."); }
-        return "redirect:/app/banners";
+        return "redirect:/app/dashboard";
     }
 
     @PostMapping("/app/banners/{id}/delete")
     public String deleteBanner(@PathVariable long id, RedirectAttributes ra) {
         try { blood.deleteBanner(id); ra.addFlashAttribute("msg", "Banner deleted"); }
         catch (DataAccessException e) { ra.addFlashAttribute("warn", "Could not delete the banner."); }
-        return "redirect:/app/banners";
+        return "redirect:/app/dashboard";
     }
 }

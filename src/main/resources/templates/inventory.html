@@ -13,7 +13,7 @@
   </div></section>
 
  <div class="inv-row">
-  <section class="icard tdr"><div class="tdr-r"><svg width="26" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.5 4 5"/></svg><div><b th:text="${donorsK}">0</b><small>Total Donors</small></div></div>
+  <section class="icard tdr"><h2>Total Donors &amp; Requests</h2><div class="tdr-r"><svg width="26" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.5 4 5"/></svg><div><b th:text="${donorsK}">0</b><small>Total Donors</small></div></div>
    <div class="tdr-r"><svg width="26" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><div><b th:text="${requestsK}">0</b><small>Total Requests</small></div></div></section>
 
   <section class="icard sd"><h2>Stock Distribution</h2>
@@ -21,7 +21,7 @@
     <ul class="leg"><li><i class="k1"></i><b th:text="${availPct} + '%'">55%</b><small>Available</small></li><li><i class="k2"></i><b th:text="${resPct} + '%'">45%</b><small>Reserved/<br>Quarantined</small></li></ul></div></section>
 
   <section class="icard sl"><h2>Stock Levels</h2>
-   <div class="lv" th:each="l : ${levels}"><span th:text="${l.type}">A+</span><div class="bar"><i th:style="'width:' + ${l.pct} + '%'"></i></div><small th:title="${l.units} + ' units in stock'">200 Units</small></div></section>
+   <div class="lv" th:each="l : ${levels}"><span th:text="${l.type}">A+</span><div class="bar"><i th:style="'width:' + ${l.pct} + '%'"></i></div><small th:title="${l.units} + ' units in stock'" th:text="${l.units} + ' / 200 Units'">0 / 200 Units</small></div></section>
  <section class="icard dv"><h2>Donations vs Dispatched (Last 6 Months)</h2>
   <div id="trend" th:attr="data-pts=${chart}"></div></section>
  </div>
@@ -40,4 +40,4 @@
 </div>
 <div th:replace="~{fragments :: flash}"></div>
 <script th:src="@{/js/inventory.js(v=10)}" defer></script><script th:inline="javascript">window.PS_UNITS = /*[[${units}]]*/ [];</script>
-<script th:src="@{/js/features.js(v=1)}" defer></script></body></html>
+<script th:src="@{/js/features.js(v=2)}" defer></script></body></html>

@@ -61,27 +61,7 @@
       '<p class="ln"><b>&#9906;</b> <span>Address: ' + esc(or(d.address)) + '</span></p><p class="ln"><b>&#9990;</b> <span>Contact: ' + esc(or(d.contact)) + '</span></p>' +
       vitals(d) +
       '<h4>Health Notes</h4><dl class="hn"><dt>Medical History:</dt><dd>' + esc(or(d.medical_history, "None Reported")) + '</dd><dt>Recent Travel (30 Days):</dt><dd>' + esc(or(d.recent_travel, "None")) + '</dd><dt>Medication:</dt><dd>' + esc(or(d.medication, "None")) + '</dd><dt>Vices:</dt><dd>' + esc(or(d.vices, "None")) + '</dd></dl>' +
-      '<div class="ra"><button type="button" class="pbtn" id="edit">Edit Record</button><a class="pbtn" href="' + root.dataset.record.replace(/donors\/$/, "record") + '?donor=' + encodeURIComponent(d.id) + '">Add Record</a>' + del + '</div>';
-    document.getElementById("edit").addEventListener("click", edit);
-  }
-
-  function edit() {
-    var d = cur, f = function (n, label, v, type, extra) { return '<div class="field"><label>' + label + '<input name="' + n + '" type="' + (type || "text") + '" value="' + esc(v == null ? "" : v) + '" ' + (extra || "") + '></label></div>'; };
-    var opts = function (list, sel) { return list.map(function (o) { return '<option' + (o === sel ? " selected" : "") + '>' + o + '</option>'; }).join(""); };
-    var html = '<form class="edf" data-no-enter method="post" action="' + root.dataset.record + encodeURIComponent(d.id) + '/edit"><h3>Edit Record · ' + esc(d.code) + '</h3><div class="edg">' +
-      f("firstName", "First name", d.first_name, "text", "required") + f("middleName", "Middle name", d.middle_name) + f("lastName", "Last name", d.last_name, "text", "required") +
-      '<div class="field"><label>Blood type<select name="type" data-pill>' + opts(window.PS_TYPES || [], d.blood_type) + '</select></label></div>' +
-      f("contact", "Contact", d.contact, "text", "data-phone") + f("birth_date", "Date of birth", d.birth_date ? String(d.birth_date).slice(0, 10) : "", "date") +
-      '<div class="field"><label>Sex<select name="sex" data-pill>' + opts(["Male", "Female"], d.sex) + '</select></label></div>' + f("address", "Address", d.address) +
-      f("height", "Height (cm)", d.height, "number", 'step="0.1" min="30" max="260"') + f("weight", "Weight (kg)", d.weight, "number", 'step="0.1" min="5" max="400"') + f("temperature", "Temperature (\u00B0C)", d.temperature, "number", 'step="0.1" min="30" max="45"') +
-      f("medical_history", "Medical history", d.medical_history) + f("recent_travel", "Recent travel (30 days)", d.recent_travel) + f("medication", "Medication", d.medication) +
-      f("vices", "Vices", d.vices) + f("remarks", "Remarks / Notes", d.remarks) + f("bp_systolic", "Systolic BP", d.bp_systolic, "number") + f("bp_diastolic", "Diastolic BP", d.bp_diastolic, "number") +
-      f("pulse_rate", "Pulse rate", d.pulse_rate, "number") + f("hemoglobin", "Hemoglobin (g/L)", d.hemoglobin, "number", 'step="0.1"') +
-      '<div class="field"><label>Valid ID<select name="valid_id">' + opts(["Yes", "No"], d.valid_id ? "Yes" : "No") + '</select></label></div>' +
-      '<div class="field"><label>Consent form<select name="consent">' + opts(["Yes", "No"], d.consent ? "Yes" : "No") + '</select></label></div>' +
-      '</div><div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save changes</button></div></form>';
-    var m = document.createElement("div"); m.className = "modal-back srv"; m.innerHTML = '<div class="modal edm" role="dialog" aria-modal="true">' + html + '</div>';
-    document.body.appendChild(m); if (window.PSForms) PSForms.enhance(m); var first = m.querySelector("input"); if (first) first.focus();
+      '<div class="ra"><a class="pbtn" href="' + root.dataset.record.replace(/donors\/$/, "record") + '?edit=true&donor=' + encodeURIComponent(d.id) + '">Edit Record</a><a class="pbtn" href="' + root.dataset.record.replace(/donors\/$/, "record") + '?donor=' + encodeURIComponent(d.id) + '">Add Record</a>' + del + '</div>';
   }
 
   function pick(r) {
