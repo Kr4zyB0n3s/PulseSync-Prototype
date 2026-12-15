@@ -100,7 +100,7 @@ public class BloodService {
     }
 
     public List<Map<String, Object>> donations() {
-        return db.queryForList("select to_char(d.donated_on, 'DD-Mon-YYYY') as donated_on, bu.blood_type, bu.units, concat_ws(' ', o.first_name, o.last_name) as full_name, upper(left(d.donors_id::text, 8)) as donor_code from donations d left join donors o on o.donors_id = d.donors_id left join blood_unit bu on bu.donation_id = d.donations_id order by d.created_at desc limit 15");
+        return db.queryForList("select to_char(d.donated_on, 'DD-Mon-YYYY') as donated_on, bu.blood_type, bu.units, concat_ws(' ', o.first_name, o.last_name) as full_name, upper(left(d.donors_id::text, 8)) as donor_code from donations d left join donors o on o.donors_id = d.donors_id left join blood_unit bu on bu.donations_id = d.donations_id order by d.created_at desc limit 15");
     }
 
 
