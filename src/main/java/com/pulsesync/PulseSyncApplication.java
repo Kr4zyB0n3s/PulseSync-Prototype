@@ -49,7 +49,7 @@ public class PulseSyncApplication {
             if (path.equals("/app/profile")) return "member";
             return "staff";
         }
-        
+
         private static int rank(String r) {
             return switch (r) {
                 case "guest", "any" -> 0;
