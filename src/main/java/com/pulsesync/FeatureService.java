@@ -60,7 +60,7 @@ public class FeatureService {
                     + "u.blood_volume::int as volume, '' as bag, to_char(u.blood_collection_date,'DD-Mon-YYYY') as collected, "
                     + "to_char(u.blood_expiry_date,'DD-Mon-YYYY') as expires, (u.blood_expiry_date - current_date) as days, '' as remarks, "
                     + "case when u.blood_status in ('Available','Reserved') and u.blood_expiry_date < current_date then 'Expired' else u.blood_status end as status, "
-                    + "u.blood_status as saved from blood_unit u left join donations d on d.donations_id = u.donation_id order by u.blood_id");
+                    + "u.blood_status as saved from blood_unit u left join donations d on d.donations_id = u.donations_id order by u.blood_id");
         } catch (DataAccessException e) { LOG.warn("Could not read blood units: {}", e.getMessage()); return List.of(); }
     }
 
@@ -70,7 +70,7 @@ public class FeatureService {
     public String updateUnit(String id, String status, String remarks) {
         if (!List.of("Available", "Reserved", "Dispatched", "Expired").contains(status)) return "Choose a valid status.";
         List<Map<String, Object>> r = db.queryForList("select u.blood_status as status, d.blood_type, (u.blood_expiry_date < current_date) as past "
-                + "from blood_unit u left join donations d on d.donations_id = u.donation_id where u.blood_id = ? for update of u", id);
+                + "from blood_unit u left join donations d on d.donations_id = u.donations_id where u.blood_id = ? for update of u", id);
         if (r.isEmpty()) return "That blood unit no longer exists.";
         String old = (String) r.get(0).get("status"), type = (String) r.get(0).get("blood_type");
         if (!old.equals(status)) {
