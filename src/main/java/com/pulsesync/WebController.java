@@ -115,6 +115,7 @@ public class WebController {
         if (!as.equals("admin") && !as.equals("user")) err = "Choose Admin or User.";
         else if (fullName.isBlank()) err = "Enter your full name.";
         else if (as.equals("admin") && organization.isBlank()) err = "Enter the organization or healthcare facility name.";
+        else if (!blood.isAuthorizedEmail(email)) err = "This email is not authorized to sign up. Use the email registered with your personnel record.";
         else if (password.length() < 6) err = "Password must be at least 6 characters.";
         else if (!password.equals(confirm)) err = "Passwords do not match.";
         if (err != null) { m.addAttribute("error", err); return "signup"; }

@@ -315,6 +315,16 @@ public class BloodService {
                 dateOrNull(p.get("birth_date")), blank(p.get("sex")), blank(p.get("address")), id);
     }
 
+    /** is_authorized_email: only emails that exist in the personnel table may sign up. */
+    public boolean isAuthorizedEmail(String email) {
+        if (email == null || email.isBlank()) return false;
+        try {
+            Boolean ok = db.queryForObject("select exists (select 1 from personnel where lower(trim(personnel_email)) = lower(trim(?))) as is_authorized_email",
+                    Boolean.class, email);
+            return Boolean.TRUE.equals(ok);
+        } catch (DataAccessException e) { LOG.warn("is_authorized_email failed for {}: {}", email, e.getMessage()); return false; }
+    }
+
     public String personnelIdByEmail(String email) {
         if (email == null) return null;
         try {
