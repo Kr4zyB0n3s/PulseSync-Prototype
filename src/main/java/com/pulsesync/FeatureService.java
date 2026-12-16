@@ -56,11 +56,11 @@ public class FeatureService {
 
     public List<Map<String, Object>> units() {
         try {
-            return db.queryForList("select u.blood_id as id, u.blood_id as code, coalesce(d.donors_id,'') as donor, coalesce(d.blood_type,'') as type, "
+            return db.queryForList("select u.blood_id as id, u.blood_id as code, coalesce(d.donors_id,'') as donor, coalesce(u.blood_type, o.blood_type, '') as type, "
                     + "u.blood_volume::int as volume, '' as bag, to_char(u.blood_collection_date,'DD-Mon-YYYY') as collected, "
                     + "to_char(u.blood_expiry_date,'DD-Mon-YYYY') as expires, (u.blood_expiry_date - current_date) as days, '' as remarks, "
                     + "case when u.blood_status in ('Available','Reserved') and u.blood_expiry_date < current_date then 'Expired' else u.blood_status end as status, "
-                    + "u.blood_status as saved from blood_unit u left join donations d on d.donations_id = u.donations_id order by u.blood_id");
+                    + "u.blood_status as saved from blood_unit u left join donations d on d.donations_id = u.donations_id left join donors o on o.donors_id = d.donors_id order by u.blood_id");
         } catch (DataAccessException e) { LOG.warn("Could not read blood units: {}", e.getMessage()); return List.of(); }
     }
 
@@ -69,8 +69,8 @@ public class FeatureService {
     @Transactional
     public String updateUnit(String id, String status, String remarks) {
         if (!List.of("Available", "Reserved", "Dispatched", "Expired").contains(status)) return "Choose a valid status.";
-        List<Map<String, Object>> r = db.queryForList("select u.blood_status as status, d.blood_type, (u.blood_expiry_date < current_date) as past "
-                + "from blood_unit u left join donations d on d.donations_id = u.donations_id where u.blood_id = ? for update of u", id);
+        List<Map<String, Object>> r = db.queryForList("select u.blood_status as status, coalesce(u.blood_type, o.blood_type) as blood_type, (u.blood_expiry_date < current_date) as past "
+                + "from blood_unit u left join donations d on d.donations_id = u.donations_id left join donors o on o.donors_id = d.donors_id where u.blood_id = ? for update of u", id);
         if (r.isEmpty()) return "That blood unit no longer exists.";
         String old = (String) r.get(0).get("status"), type = (String) r.get(0).get("blood_type");
         if (!old.equals(status)) {
@@ -115,7 +115,6 @@ public class FeatureService {
         } catch (DataAccessException e) { LOG.warn("Could not prepare donor_screening: {}", e.getMessage()); }
     }
 
-    /** Copies eligibility data that older versions kept on the donors table into donor_screening (once, per donor). */
     private void migrateDonorColumns() {
         try {
             List<String> have = db.queryForList("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'donors'", String.class);
@@ -140,10 +139,6 @@ public class FeatureService {
         db.update("insert into donor_screening (" + screenPk + ", donor_id) values (?, ?)", "DS-" + String.format("%03d", (n == null ? 0 : n) + 1), donorId);
     }
 
-    /**
-     * Saves the eligibility check into donor_screening. A blank number never wipes a saved value.
-     * @param trustForm true when the edit form was pre-filled from the database, so blank optional text / unticked boxes are deliberate.
-     */
     @Transactional
     public void saveScreening(String donorId, Map<String, String> p, boolean trustForm) {
         boolean has = !db.queryForList("select 1 from donor_screening where donor_id = ?", donorId).isEmpty();

@@ -21,7 +21,9 @@ public class BloodService {
     private static final String INV = "(select t.blood_type, coalesce(sum(u.units), 0)::int as units, "
             + "coalesce(sum(u.units) filter (where u.blood_status = 'Reserved'), 0)::int as reserved "
             + "from unnest(array['A+','A-','B+','B-','AB+','AB-','O+','O-']) as t(blood_type) "
-            + "left join blood_unit u on u.blood_type = t.blood_type "
+            + "left join (select bu.units, bu.blood_status, bu.blood_expiry_date, coalesce(bu.blood_type, dn.blood_type) as blood_type "
+            + "from blood_unit bu left join donations dd on dd.donations_id = bu.donations_id "
+            + "left join donors dn on dn.donors_id = dd.donors_id) u on u.blood_type = t.blood_type "
             + "and u.blood_status in ('Available','Reserved') "
             + "and u.blood_expiry_date >= current_date "
             + "group by t.blood_type) inv";
@@ -66,8 +68,10 @@ public class BloodService {
 
     public List<Map<String, Object>> expiring() {
         try {
-            return db.queryForList("select blood_type, sum(units)::int as units from donations "
-                    + "where donated_on + " + SHELF_DAYS + " between current_date and current_date + 2 group by blood_type order by units desc");
+            return db.queryForList("select coalesce(u.blood_type, o.blood_type) as blood_type, sum(u.units)::int as units from blood_unit u "
+                    + "left join donations d on d.donations_id = u.donations_id left join donors o on o.donors_id = d.donors_id "
+                    + "where u.blood_status in ('Available','Reserved') and u.blood_expiry_date between current_date and current_date + 2 "
+                    + "group by coalesce(u.blood_type, o.blood_type) order by units desc");
         } catch (DataAccessException e) { return List.of(); }
     }
 
@@ -100,7 +104,7 @@ public class BloodService {
     }
 
     public List<Map<String, Object>> donations() {
-        return db.queryForList("select to_char(d.donated_on, 'DD-Mon-YYYY') as donated_on, bu.blood_type, bu.units, concat_ws(' ', o.first_name, o.last_name) as full_name, upper(left(d.donors_id::text, 8)) as donor_code from donations d left join donors o on o.donors_id = d.donors_id left join blood_unit bu on bu.donations_id = d.donations_id order by d.created_at desc limit 15");
+        return db.queryForList("select to_char(d.donated_on, 'DD-Mon-YYYY') as donated_on, coalesce(bu.blood_type, o.blood_type) as blood_type, bu.units, concat_ws(' ', o.first_name, o.last_name) as full_name, upper(left(d.donors_id::text, 8)) as donor_code from donations d left join donors o on o.donors_id = d.donors_id left join blood_unit bu on bu.donations_id = d.donations_id order by d.created_at desc limit 15");
     }
 
 
@@ -237,7 +241,7 @@ public class BloodService {
     public List<Map<String, Object>> monthly() {
         try {
             return db.queryForList("select to_char(m,'Mon') as label, "
-                    + "coalesce((select sum(units) from donations where date_trunc('month',donated_on) = m),0)::int as donated, "
+                    + "coalesce((select sum(units) from blood_unit where date_trunc('month',blood_collection_date) = m),0)::int as donated, "
                     + "coalesce((select sum(units) from dispatches where date_trunc('month',created_at) = m),0)::int as dispatched "
                     + "from generate_series(date_trunc('month',current_date) - interval '5 months', date_trunc('month',current_date), interval '1 month') m order by m");
         } catch (DataAccessException e) { return List.of(); }
@@ -246,7 +250,8 @@ public class BloodService {
     private int move(String type, int n, String from, String to) {
         return db.update("update blood_unit set blood_status = ? where blood_id in ("
                 + "select u.blood_id from blood_unit u join donations d on d.donations_id = u.donations_id "
-                + "where d.blood_type = ? and u.blood_status in (" + from + ") and u.blood_expiry_date >= current_date "
+                + "join donors o on o.donors_id = d.donors_id "
+                + "where coalesce(u.blood_type, o.blood_type) = ? and u.blood_status in (" + from + ") and u.blood_expiry_date >= current_date "
                 + "order by (u.blood_status = 'Reserved'), u.blood_expiry_date, u.blood_id limit ?)", to, type, n);
     }
 
@@ -392,9 +397,12 @@ public class BloodService {
         Map<String, Object> o = new java.util.HashMap<>();
         o.put("total_donations", 0); o.put("total_units", 0); o.put("history", List.of());
         try {
-            Map<String, Object> t = db.queryForMap("select count(*)::int as n, coalesce(sum(units),0)::int as u from donations where donors_id = ?", id);
+            Map<String, Object> t = db.queryForMap("select count(distinct d.donations_id)::int as n, coalesce(sum(bu.units),0)::int as u from donations d "
+                    + "left join blood_unit bu on bu.donations_id = d.donations_id where d.donors_id = ?", id);
             o.put("total_donations", t.get("n")); o.put("total_units", t.get("u"));
-            o.put("history", db.queryForList("select donated_on, blood_type, units from donations where donors_id = ? order by donated_on desc, created_at desc limit 10", id));
+            o.put("history", db.queryForList("select d.donated_on, coalesce(bu.blood_type, o.blood_type) as blood_type, bu.units from donations d "
+                    + "left join donors o on o.donors_id = d.donors_id left join blood_unit bu on bu.donations_id = d.donations_id "
+                    + "where d.donors_id = ? order by d.donated_on desc, d.created_at desc limit 10", id));
         } catch (DataAccessException e) { LOG.warn("Could not read donations for {}: {}", id, e.getMessage()); }
         return o;
     }
