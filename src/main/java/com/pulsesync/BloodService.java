@@ -245,7 +245,7 @@ public class BloodService {
 
     private int move(String type, int n, String from, String to) {
         return db.update("update blood_unit set blood_status = ? where blood_id in ("
-                + "select u.blood_id from blood_unit u join donations d on d.donations_id = u.donation_id "
+                + "select u.blood_id from blood_unit u join donations d on d.donations_id = u.donations_id "
                 + "where d.blood_type = ? and u.blood_status in (" + from + ") and u.blood_expiry_date >= current_date "
                 + "order by (u.blood_status = 'Reserved'), u.blood_expiry_date, u.blood_id limit ?)", to, type, n);
     }
