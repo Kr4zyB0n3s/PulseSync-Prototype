@@ -48,7 +48,7 @@ public class FeatureService {
             throw new org.springframework.dao.DataIntegrityViolationException("Your login has no row in the personnel table, so the blood unit cannot be recorded.");
         String donationId = blood.record(donorId, 1, date);
         String bloodId = blood.nextBloodId();
-        db.update("insert into blood_unit (blood_id, donation_id, personnel_id, blood_collection_date, blood_expiry_date, blood_volume, blood_status, units) "
+        db.update("insert into blood_unit (blood_id, donations_id, personnel_id, blood_collection_date, blood_expiry_date, blood_volume, blood_status, units) "
                         + "values (?, ?, ?, cast(? as date), cast(? as date), ?, 'Available', 1)",
                 bloodId, donationId, personnelId, date.toString(), expiry.toString(), volume);
         return bloodId;
