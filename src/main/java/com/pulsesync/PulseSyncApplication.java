@@ -17,7 +17,10 @@ import java.net.URI;
 
 @SpringBootApplication
 public class PulseSyncApplication {
-    public static void main(String[] args) { SpringApplication.run(PulseSyncApplication.class, args); }
+    public static void main(String[] args) {
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Manila"));
+        SpringApplication.run(PulseSyncApplication.class, args);
+    }
 
 
     @Configuration
