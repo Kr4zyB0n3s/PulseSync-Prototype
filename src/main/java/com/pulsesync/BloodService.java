@@ -107,9 +107,15 @@ public class BloodService {
 
     @Transactional
     public String record(String donorId, int units, LocalDate date) {
-        String donationId = db.queryForObject("insert into donations (donors_id, donated_on) values (?,?,?) returning donations_id",
-                String.class, donorId, units, date);
-        db.update("update donors set last_donation = ? where donors_id = ?", date, donorId);
+        String donationId = db.queryForObject(
+                "INSERT INTO donations (donors_id, donated_on) " +
+                        "VALUES (?, ?) RETURNING donations_id",
+                String.class, donorId, date
+        );
+        db.update(
+                "UPDATE donors SET last_donation = ? WHERE donors_id = ?",
+                date, donorId
+        );
         return donationId;
     }
 
