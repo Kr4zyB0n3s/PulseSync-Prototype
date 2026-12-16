@@ -641,3 +641,11 @@ a.pbtn{text-decoration:none;display:inline-block;text-align:center}
 /* edit page: add-a-blood-unit toggle */
 .addunit{font-weight:700;font-size:.8rem;margin:.2rem 0 .9rem}
 .post.off .field,.post.off .post-art{opacity:.45}.post.off .field{pointer-events:none}
+
+/* mobile view: tidy header and keep elements inside the screen */
+button.vt{grid-template-columns:none;padding:0}
+.mobile .topbar{flex-wrap:wrap;row-gap:.6rem}
+.mobile .bar nav{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;overflow:visible;white-space:normal}
+.mobile .bar nav a{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;min-height:2.5rem;padding:.3rem .2rem;border:1.5px solid var(--maroon);border-radius:12px;font-size:.72rem}
+.mobile .bar nav a.act{background:var(--maroon);color:var(--cream);border-color:var(--maroon)}
+.mobile .mb>h2{margin-left:-1rem}
