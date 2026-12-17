@@ -3,70 +3,70 @@
 <head th:replace="~{fragments :: head('Record')}"></head>
 <body class="app"><div th:replace="~{fragments :: nav(${active})}"></div>
 <form id="rec" th:action="${editing} ? @{/app/record/{id}/edit(id=${prefill})} : @{/app/record}" th:classappend="${editing} ? 'editing'" method="post" data-no-enter th:attr="data-prefill=${prefill},data-record=@{/app/donors/}">
-<input type="hidden" name="donorId" id="did"><input type="hidden" name="prefilled" id="prefilled" value="">
-<div class="pagehead"><h1 th:text="${editing} ? 'Edit Donor Record' : 'Donor Information'">Donor Information</h1>
- <div class="acts" th:unless="${editing}"><button id="addDonor" class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
-  <button class="btn light sm" type="reset">Refresh</button></div></div>
-<div class="sheet">
- <div class="cols">
-  <div>
-   <div class="field"><label for="fn">First Name</label><input id="fn" name="firstName" required></div>
-   <div class="field"><label for="mn">Middle Name <span class="opt">(Optional)</span></label><input id="mn" name="middleName"></div>
-   <div class="field"><label for="ln">Last Name</label><input id="ln" name="lastName" required></div>
-   <div class="field"><label for="ct">Contact</label><input id="ct" name="contact" value="+63" inputmode="tel" data-phone="keep"></div></div>
-  <div>
-   <div class="field"><label for="dd">Date of Birth</label>
-    <input type="hidden" id="bd" name="birthDate"><div class="dob"><input id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><input id="mm" inputmode="text" maxlength="3" placeholder="MMM" aria-label="Month" autocomplete="off"><input id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"></div></div>
-   <div class="trio">
-    <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" required></div>
-    <div class="field"><label for="sex">Sex</label><select id="sex" name="sex" required data-pill><option value="">&ndash;</option><option>Male</option><option>Female</option></select></div>
-    <div class="field"><label for="bt">Blood Type</label><select id="bt" name="bloodType" required data-pill><option value="">&ndash;</option><option th:each="t : ${types}" th:text="${t}"></option></select></div></div>
-   <div class="field"><label for="ad">Address</label><input id="ad" name="address" required></div>
-</div></div>
+ <input type="hidden" name="donorId" id="did"><input type="hidden" name="prefilled" id="prefilled" value="">
+ <div class="pagehead"><h1 th:text="${editing} ? 'Edit Donor Record' : 'Donor Information'">Donor Information</h1>
+  <div class="acts" th:unless="${editing}"><button id="addDonor" class="btn light sm" type="submit" formnovalidate th:formaction="@{/app/record/donor}">Add Donor</button>
+   <button class="btn light sm" type="reset">Refresh</button></div></div>
+ <div class="sheet">
+  <div class="cols">
+   <div>
+    <div class="field"><label for="fn">First Name</label><input id="fn" name="firstName" required></div>
+    <div class="field"><label for="mn">Middle Name <span class="opt">(Optional)</span></label><input id="mn" name="middleName"></div>
+    <div class="field"><label for="ln">Last Name</label><input id="ln" name="lastName" required></div>
+    <div class="field"><label for="ct">Contact</label><input id="ct" name="contact" value="+63" inputmode="tel" data-phone="keep"></div></div>
+   <div>
+    <div class="field"><label for="dd">Date of Birth</label>
+     <input type="hidden" id="bd" name="birthDate"><div class="dob"><input id="dd" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><input id="mm" inputmode="text" maxlength="3" placeholder="MMM" aria-label="Month" autocomplete="off"><input id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"></div></div>
+    <div class="trio">
+     <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" required></div>
+     <div class="field"><label for="sex">Sex</label><select id="sex" name="sex" required data-pill><option value="">&ndash;</option><option>Male</option><option>Female</option></select></div>
+     <div class="field"><label for="bt">Blood Type</label><select id="bt" name="bloodType" required data-pill><option value="">&ndash;</option><option th:each="t : ${types}" th:text="${t}"></option></select></div></div>
+    <div class="field"><label for="ad">Address</label><input id="ad" name="address" required></div>
+   </div></div>
 
- <h2>Eligibility Check</h2>
- <div class="attwrap">
-  <div class="att"><div class="att-in">
-   <div class="att-h"><span>Systolic BP</span><span>Diastolic BP</span><span>Pulse Rate</span><span>Arm</span><span>Time</span><span>Attempt #</span><span></span></div>
-   <div id="rows"><div class="att-r">
-    <input class="sys" name="systolic" type="number" min="40" max="260" data-normal="120" required aria-label="Systolic BP">
-    <input class="dia" name="diastolic" type="number" min="20" max="160" data-normal="80" required aria-label="Diastolic BP">
-    <input class="pul" name="pulse" type="number" min="20" max="220" data-normal="72" required aria-label="Pulse rate">
-    <select name="arm" aria-label="Arm"><option>Left</option><option>Right</option></select>
-    <input name="time" type="time" aria-label="Time">
-    <input class="atn" name="attempt" type="number" value="1" readonly aria-label="Attempt number"><button type="button" class="att-x" aria-label="Remove this entry">Remove</button></div></div></div></div>
-  <button type="button" class="plus" id="addAtt" aria-label="Add another attempt">+</button></div>
+  <h2>Eligibility Check</h2>
+  <div class="attwrap">
+   <div class="att"><div class="att-in">
+    <div class="att-h"><span>Systolic BP</span><span>Diastolic BP</span><span>Pulse Rate</span><span>Arm</span><span>Time</span><span>Attempt #</span><span></span></div>
+    <div id="rows"><div class="att-r">
+     <input class="sys" name="systolic" type="number" min="40" max="260" data-normal="120" required aria-label="Systolic BP">
+     <input class="dia" name="diastolic" type="number" min="20" max="160" data-normal="80" required aria-label="Diastolic BP">
+     <input class="pul" name="pulse" type="number" min="20" max="220" data-normal="72" required aria-label="Pulse rate">
+     <select name="arm" aria-label="Arm"><option>Left</option><option>Right</option></select>
+     <input name="time" type="time" aria-label="Time">
+     <input class="atn" name="attempt" type="number" value="1" readonly aria-label="Attempt number"><button type="button" class="att-x" aria-label="Remove this entry">Remove</button></div></div></div></div>
+   <button type="button" class="plus" id="addAtt" aria-label="Add another attempt">+</button></div>
 
- <div class="cols lower">
-  <div>
-   <div class="field"><label for="tp">Temperature</label><div class="unit"><input id="tp" name="temperature" type="number" step="0.1" min="30" max="45" data-normal="36.5" required><span>&deg;C</span></div></div>
-   <div class="field"><div class="hwl"><label for="ht">Height</label><label for="wt">Weight</label><label for="bmi">BMI</label></div>
-    <div class="hwb"><input id="ht" name="height" type="number" step="0.1" min="50" max="260" aria-label="Height in cm" placeholder="cm"><input id="wt" name="weight" type="number" step="0.1" min="10" max="300" required aria-label="Weight in kg" placeholder="kg"><input id="bmi" readonly aria-label="BMI" tabindex="-1"></div></div>
-   <div class="field"><label for="hb">Hemoglobin</label><div class="unit"><input id="hb" name="hemoglobin" type="number" step="1" min="30" max="250" data-normal="140" required><span>g/L</span></div></div>
-   <label class="check"><input type="checkbox" id="vid" name="validId"> Valid ID</label>
-   <label class="check"><input type="checkbox" id="con" name="consent"> Consent Form</label></div>
-  <div>
-   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Medical History (Optional)<span class="pl">+</span></button><textarea name="medicalHistory" class="hidden" aria-label="Medical history"></textarea></div>
-   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Recent Travel (Optional)<span class="pl">+</span></button><textarea name="recentTravel" class="hidden" aria-label="Recent travel"></textarea></div>
-   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Current or Recent Medication (Optional)<span class="pl">+</span></button><textarea name="medication" class="hidden" aria-label="Current or recent medication"></textarea></div>
-   <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Vices (Optional)<span class="pl">+</span></button><textarea name="vices" class="hidden" aria-label="Vices"></textarea></div></div></div>
+  <div class="cols lower">
+   <div>
+    <div class="field"><label for="tp">Temperature</label><div class="unit"><input id="tp" name="temperature" type="number" step="0.1" min="30" max="45" data-normal="36.5" required><span>&deg;C</span></div></div>
+    <div class="field"><div class="hwl"><label for="ht">Height</label><label for="wt">Weight</label><label for="bmi">BMI</label></div>
+     <div class="hwb"><input id="ht" name="height" type="number" step="0.1" min="50" max="260" aria-label="Height in cm" placeholder="cm"><input id="wt" name="weight" type="number" step="0.1" min="10" max="300" required aria-label="Weight in kg" placeholder="kg"><input id="bmi" readonly aria-label="BMI" tabindex="-1"></div></div>
+    <div class="field"><label for="hb">Hemoglobin</label><div class="unit"><input id="hb" name="hemoglobin" type="number" step="1" min="30" max="250" data-normal="140" required><span>g/L</span></div></div>
+    <label class="check"><input type="checkbox" id="vid" name="validId"> Valid ID</label>
+    <label class="check"><input type="checkbox" id="con" name="consent"> Consent Form</label></div>
+   <div>
+    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Medical History (Optional)<span class="pl">+</span></button><textarea name="medicalHistory" class="hidden" aria-label="Medical history"></textarea></div>
+    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Recent Travel (Optional)<span class="pl">+</span></button><textarea name="recentTravel" class="hidden" aria-label="Recent travel"></textarea></div>
+    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Current or Recent Medication (Optional)<span class="pl">+</span></button><textarea name="medication" class="hidden" aria-label="Current or recent medication"></textarea></div>
+    <div class="xp"><button type="button" class="xp-head" aria-expanded="false">Vices (Optional)<span class="pl">+</span></button><textarea name="vices" class="hidden" aria-label="Vices"></textarea></div></div></div>
 
- <div class="field remarks"><label for="rm">Remarks / Notes <span class="opt">(Optional)</span></label><textarea id="rm" name="remarks" rows="5"></textarea></div>
+  <div class="field remarks"><label for="rm">Remarks / Notes <span class="opt">(Optional)</span></label><textarea id="rm" name="remarks" rows="5"></textarea></div>
 
- <div id="verdict" class="verdict" role="status" aria-live="polite"><span class="ico"></span><div id="vtext">Fill in the donor details to see if they are eligible.</div></div>
- <div class="end"><button class="btn">Save</button></div>
+  <div id="verdict" class="verdict" role="status" aria-live="polite"><span class="ico"></span><div id="vtext">Fill in the donor details to see if they are eligible.</div></div>
+  <div class="end"><button class="btn">Save</button></div>
 
- <div class="post-card"><h2>Post-Donation Information</h2>
- <label class="check addunit" th:if="${editing}"><input type="checkbox" id="addUnit" name="addUnit"> Add a new blood unit for this donor</label>
- <div class="post" th:classappend="${editing} ? 'off'">
-  <div class="field"><label for="don">Date of Donation</label><input id="don" name="donationDate" data-date data-max="today" th:value="${editing} ? '' : ${today}" th:disabled="${editing}"></div>
-  <div class="field"><label for="exp">Estimated Expiry</label><input id="exp" name="expiryDate" data-date th:value="${editing} ? '' : ${expiryDefault}" th:disabled="${editing}"></div>
-  <div class="field"><label for="vol">Blood Volume</label><div class="unit"><input id="vol" name="volume" type="number" min="100" max="600" th:value="${editing} ? '' : 450" th:disabled="${editing}"><span>mL</span></div></div>
-  <div class="field"><label for="bag">Unit / Bag</label><input id="bag" name="bagNo" maxlength="30" placeholder="Bag number" th:disabled="${editing}"></div>
-  <div class="field"><label for="dst">Status</label><select id="dst" name="donationStatus" data-pill th:disabled="${editing}"><option>Complete</option><option>Incomplete</option></select></div>
-  <div class="post-art"><p class="thanks">One bag of blood can save up to three lives.<br>Thank you for making a difference.</p><img th:src="@{/img/image2.jpeg}" alt="Doctor and nurse illustration" width="200" height="200"></div>
- </div>
- <div class="end"><button class="btn">Save</button></div></div>
-</div></form>
+  <div class="post-card"><h2>Post-Donation Information</h2>
+   <label class="check addunit" th:if="${editing}"><input type="checkbox" id="addUnit" name="addUnit"> Add a new blood unit for this donor</label>
+   <div class="post" th:classappend="${editing} ? 'off'">
+    <div class="field"><label for="don">Date of Donation</label><input id="don" name="donationDate" data-date data-max="today" th:value="${editing} ? '' : ${today}" th:disabled="${editing}"></div>
+    <div class="field"><label for="exp">Estimated Expiry</label><input id="exp" name="expiryDate" data-date th:value="${editing} ? '' : ${expiryDefault}" th:disabled="${editing}"></div>
+    <div class="field"><label for="vol">Blood Volume</label><div class="unit"><input id="vol" name="volume" type="number" min="100" max="600" th:value="${editing} ? '' : 450" th:disabled="${editing}"><span>mL</span></div></div>
+    <div class="field"><label for="bag">Unit / Bag</label><input id="bag" name="bagNo" value="1" readonly tabindex="-1" aria-label="Unit / Bag (fixed to 1)" th:disabled="${editing}"></div>
+    <div class="field"><label for="dst">Status</label><select id="dst" name="donationStatus" data-pill th:disabled="${editing}"><option>Complete</option><option>Incomplete</option></select></div>
+    <div class="post-art"><p class="thanks">One bag of blood can save up to three lives.<br>Thank you for making a difference.</p><img th:src="@{/img/image2.jpeg}" alt="Doctor and nurse illustration" width="200" height="200"></div>
+   </div>
+   <div class="end"><button class="btn">Save</button></div></div>
+ </div></form>
 <div th:replace="~{fragments :: flash}"></div>
 <script th:src="@{/js/features.js(v=4)}" defer></script></body></html>

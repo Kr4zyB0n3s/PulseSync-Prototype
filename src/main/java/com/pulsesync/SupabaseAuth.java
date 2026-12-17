@@ -43,13 +43,25 @@ public class SupabaseAuth {
 
     public void createStaff(String email, String password) { signUp(email, password, "staff", "", ""); }
 
-    public void recover(String email) { post("/auth/v1/recover", Map.of("email", email)); }
+    /** Sends the reset email. redirectTo must be allow-listed in Supabase > Authentication > URL Configuration. */
+    public void recover(String email, String redirectTo) {
+        post("/auth/v1/recover?redirect_to=" + java.net.URLEncoder.encode(redirectTo, java.nio.charset.StandardCharsets.UTF_8),
+                Map.of("email", email));
+    }
 
-    private JsonNode post(String path, Object body) {
+    /** Sets a new password using the recovery access token Supabase put in the email link. */
+    public void resetPassword(String accessToken, String newPassword) {
+        send("PUT", "/auth/v1/user", accessToken, Map.of("password", newPassword));
+    }
+
+    private JsonNode post(String path, Object body) { return send("POST", path, null, body); }
+
+    private JsonNode send(String method, String path, String bearer, Object body) {
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url + path))
-                    .header("apikey", key).header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url + path))
+                    .header("apikey", key).header("Content-Type", "application/json");
+            if (bearer != null) b.header("Authorization", "Bearer " + bearer);
+            HttpRequest req = b.method(method, HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
             JsonNode n = json.readTree(res.body());
             if (res.statusCode() >= 400) {

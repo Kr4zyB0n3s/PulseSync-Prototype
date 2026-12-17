@@ -3,6 +3,7 @@ package com.pulsesync;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -115,7 +116,7 @@ public class WebController {
         if (!as.equals("admin") && !as.equals("user")) err = "Choose Admin or User.";
         else if (fullName.isBlank()) err = "Enter your full name.";
         else if (as.equals("admin") && organization.isBlank()) err = "Enter the organization or healthcare facility name.";
-        else if (!blood.isAuthorizedEmail(email)) err = "This email is not authorized to sign up. Use the email registered with your personnel record.";
+        else if (!blood.isAuthorizedEmail(email)) err = "This email is not authorized to sign up. Use a provided email from your workplace.";
         else if (password.length() < 6) err = "Password must be at least 6 characters.";
         else if (!password.equals(confirm)) err = "Passwords do not match.";
         if (err != null) { m.addAttribute("error", err); return "signup"; }
@@ -131,13 +132,37 @@ public class WebController {
 
     @GetMapping("/forgot") public String forgotPage() { return "forgot"; }
 
+    @Value("${pulsesync.base-url:}") private String baseUrl;
+
+    /** Where the email link sends the user back to: the PulseSync forgot-password page, never localhost. */
+    private String forgotUrl(HttpServletRequest req) {
+        String base = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
+        if (base.isEmpty()) base = org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromContextPath(req).build().toUriString();
+        return base + "/forgot";
+    }
+
     @PostMapping("/forgot")
-    public String forgot(@RequestParam String email, RedirectAttributes ra, Model m) {
+    public String forgot(@RequestParam String email, HttpServletRequest req, RedirectAttributes ra, Model m) {
         try {
-            auth.recover(email);
+            auth.recover(email.trim(), forgotUrl(req));
             ra.addFlashAttribute("msg", "If that email has an account, a reset link is on its way.");
             return "redirect:/login";
         } catch (RuntimeException e) { m.addAttribute("error", e.getMessage()); return "forgot"; }
+    }
+
+    @PostMapping("/reset")
+    public String reset(@RequestParam(defaultValue = "") String token, @RequestParam(defaultValue = "") String password,
+                        @RequestParam(defaultValue = "") String confirm, RedirectAttributes ra, Model m) {
+        String err = null;
+        if (token.isBlank()) err = "This reset link is invalid or has expired. Request a new one.";
+        else if (password.length() < 6) err = "Password must be at least 6 characters.";
+        else if (!password.equals(confirm)) err = "Passwords do not match.";
+        if (err != null) { m.addAttribute("error", err); if (!token.isBlank()) m.addAttribute("token", token); return "forgot"; }
+        try {
+            auth.resetPassword(token, password);
+            ra.addFlashAttribute("msg", "Password updated. You can now log in with your new password.");
+            return "redirect:/login";
+        } catch (RuntimeException e) { m.addAttribute("error", e.getMessage()); m.addAttribute("token", token); return "forgot"; }
     }
 
     @PostMapping("/logout")

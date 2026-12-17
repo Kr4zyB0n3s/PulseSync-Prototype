@@ -3,9 +3,53 @@
 <head th:replace="~{fragments :: head('Forgot Password')}"></head>
 <body><div class="signup"><div class="card">
  <div class="head"><a class="back" th:href="@{/login}" data-blood="burst">&larr; Back</a><h1>Forgot Password</h1><span></span></div>
- <p style="font-size:.8rem;margin-bottom:1rem">Enter your account email and we'll send you a link to reset your password.</p>
- <form th:action="@{/forgot}" method="post">
-  <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" required></div>
-  <div th:replace="~{fragments :: notice(${error})}"></div>
-  <div class="actions"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn go">Send reset link</button></div></form></div></div>
-<div th:replace="~{fragments :: flash}"></div></body></html>
+
+ <!-- Step 1: ask for the email -->
+ <div id="askPanel">
+  <p style="font-size:.8rem;margin-bottom:1rem">Enter your account email and we'll send you a link to reset your password.</p>
+  <form th:action="@{/forgot}" method="post">
+   <div class="field"><label for="email">Email Address</label><input id="email" name="email" type="email" required></div>
+   <div th:replace="~{fragments :: notice(${error})}"></div>
+   <div class="actions"><button type="button" class="btn ghost" data-clear>Clear</button><button class="btn go">Send reset link</button></div></form>
+ </div>
+
+ <!-- Step 2: shown only when the user arrives from the email link -->
+ <div id="newPanel" class="hidden">
+  <p style="font-size:.8rem;margin-bottom:1rem">Enter your new password and confirm it.</p>
+  <form th:action="@{/reset}" method="post" id="resetForm">
+   <input type="hidden" name="token" id="rtoken" th:value="${token}">
+   <div class="field"><label for="npw">New Password</label><input id="npw" name="password" type="password" minlength="6" required autocomplete="new-password"></div>
+   <div class="field"><label for="cpw">Confirm Password</label><input id="cpw" name="confirm" type="password" minlength="6" required autocomplete="new-password"></div>
+   <div th:replace="~{fragments :: notice(${error})}"></div>
+   <div class="notice hidden" id="mismatch" role="alert"><span class="ico bad">!</span><span>Passwords do not match.</span></div>
+   <div class="actions"><button class="btn go">Reset password</button></div></form>
+ </div>
+
+ <div class="notice hidden" id="linkErr" role="alert"><span class="ico bad">!</span><span id="linkErrText"></span></div>
+</div></div>
+<div th:replace="~{fragments :: flash}"></div>
+<script>
+ // Supabase appends the recovery token to the URL hash: /forgot#access_token=...&type=recovery
+ (function () {
+  var h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  var ask = document.getElementById("askPanel"), np = document.getElementById("newPanel");
+  if (document.getElementById("rtoken").value) {          // server bounced the form back with an error
+   ask.classList.add("hidden"); np.classList.remove("hidden");
+  } else if (h.get("type") === "recovery" && h.get("access_token")) {
+   document.getElementById("rtoken").value = h.get("access_token");
+   ask.classList.add("hidden"); np.classList.remove("hidden");
+   history.replaceState(null, "", location.pathname);   // keep the token out of the address bar
+  } else if (h.get("error")) {
+   var t = document.getElementById("linkErrText");
+   t.textContent = h.get("error_code") === "otp_expired" ? "This reset link has expired or was already used. Request a new one below."
+                                                          : (h.get("error_description") || "This reset link is not valid.").replace(/\+/g, " ");
+   document.getElementById("linkErr").classList.remove("hidden");
+   history.replaceState(null, "", location.pathname);
+  }
+  document.getElementById("resetForm").addEventListener("submit", function (e) {
+   if (document.getElementById("npw").value !== document.getElementById("cpw").value) {
+    e.preventDefault(); document.getElementById("mismatch").classList.remove("hidden");
+   }
+  });
+ })();
+</script></body></html>
